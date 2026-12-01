@@ -25,6 +25,8 @@ services:
       DATABASE_URL: postgresql+psycopg://roomly:roomly_dev@db:5432/roomly
       # Opcional (num ficheiro .env, fora do git). Sem ele, a API gera uma chave temporária.
       JWT_SECRET: ${JWT_SECRET:-}
+      # Chave do Groq: vem do ficheiro .env (fora do git). Sem ela, o assistente fica desligado.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
     volumes:
       - uploads:/app/uploads
     ports:

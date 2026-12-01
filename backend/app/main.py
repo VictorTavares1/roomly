@@ -6,7 +6,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, dashboard, events, health, reports, reservations, rooms, users
+from app.api import (
+    assistant,
+    auth,
+    dashboard,
+    events,
+    health,
+    reports,
+    reservations,
+    rooms,
+    users,
+)
 from app.api.errors import register_error_handlers
 from app.core import config
 from app.services import uploads
@@ -61,6 +71,7 @@ app.include_router(dashboard.router)
 app.include_router(users.router)
 app.include_router(reports.router)
 app.include_router(events.router)
+app.include_router(assistant.router)
 
 # As imagens são públicas (um <img> não envia o token); os nomes são impossíveis de adivinhar.
 uploads.reports_dir().mkdir(parents=True, exist_ok=True)
