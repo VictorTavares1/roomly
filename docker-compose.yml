@@ -9,11 +9,23 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # "-h 127.0.0.1" evita dar a base como pronta durante a inicialização.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "roomly", "-d", "roomly"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
   api:
     build: ./backend
+    # Aplica as migrações pendentes e só depois arranca a API.
+    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    environment:
+      # Dentro da rede do Compose, a base de dados chama-se "db" e não "localhost".
+      DATABASE_URL: postgresql+psycopg://roomly:roomly_dev@db:5432/roomly
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 volumes:
-  pgdata:      
+  pgdata:
