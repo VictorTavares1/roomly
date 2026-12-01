@@ -1,0 +1,216 @@
+"""Regras de negócio das reservas.
+
+Não dependem do FastAPI, para serem usadas pelas rotas e, no R2, pelo assistente de IA.
+O utilizador recebido aqui vem sempre do token, nunca do pedido nem do modelo.
+"""
+
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.time import LOCAL_TZ
+from app.models.reservation import Reservation, ReservationStatus
+from app.models.room import Room
+from app.models.user import User, UserRole
+from app.services.activity import log_activity
+
+MIN_DURATION = timedelta(minutes=15)
+CHANGE_NOTICE = timedelta(minutes=15)  # antecedência para editar ou cancelar
+CHECKIN_BEFORE = timedelta(minutes=5)
+CHECKIN_AFTER = timedelta(minutes=15)
+
+
+class ReservationError(Exception):
+    def __init__(self, status_code: int, message: str):
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
+
+
+def now_utc() -> datetime:
+    return datetime.now(UTC)
+
+
+def _hour(value: datetime) -> str:
+    return value.astimezone(LOCAL_TZ).strftime("%H:%M")
+
+
+def expire_pending(db: Session) -> int:
+    """Cancela as reservas pendentes cuja janela de check-in já passou."""
+    # Um único UPDATE ... RETURNING: dois pedidos em simultâneo não registam a mesma reserva.
+    expired = db.execute(
+        update(Reservation)
+        .where(
+            Reservation.status == ReservationStatus.pendente,
+            Reservation.start_time < now_utc() - CHECKIN_AFTER,
+        )
+        .values(status=ReservationStatus.cancelada)
+        .returning(Reservation.user_id, Reservation.room_id, Reservation.start_time)
+    ).all()
+    for user_id, room_id, start in expired:
+        room = db.get(Room, room_id)
+        log_activity(
+            db,
+            user_id,
+            "cancelamento",
+            f'"{room.name}" — reserva das {_hour(start)} cancelada por falta de check-in',
+        )
+    db.commit()
+    return len(expired)
+
+
+def _check_times(start: datetime, end: datetime) -> None:
+    if start < now_utc():
+        raise ReservationError(400, "Não é possível reservar uma data/hora que já passou.")
+    if end - start < MIN_DURATION:
+        raise ReservationError(400, "A reserva deve ter pelo menos 15 minutos de duração.")
+
+
+def _get_active_room(db: Session, room_id: int) -> Room:
+    room = db.get(Room, room_id)
+    if room is None or not room.is_active:
+        raise ReservationError(404, "Sala não encontrada.")
+    return room
+
+
+def _commit_or_conflict(db: Session) -> None:
+    """A base de dados é quem garante que não há sobreposições."""
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        if error.orig.diag.constraint_name == "reservations_no_overlap":
+            raise ReservationError(409, "Sala ocupada neste horário!") from None
+        raise
+
+
+def create_reservation(
+    db: Session, user: User, room_id: int, start: datetime, end: datetime, purpose: str
+) -> Reservation:
+    expire_pending(db)  # uma reserva expirada não pode continuar a bloquear a sala
+    _check_times(start, end)
+    room = _get_active_room(db, room_id)
+    reservation = Reservation(
+        user_id=user.id, room_id=room.id, start_time=start, end_time=end, purpose=purpose
+    )
+    db.add(reservation)
+    log_activity(db, user.id, "reserva_pendente", f'"{room.name}" — {_hour(start)} às {_hour(end)}')
+    _commit_or_conflict(db)
+    return reservation
+
+
+def _get_changeable(db: Session, user: User, reservation_id: int, verb: str) -> Reservation:
+    """Reserva que este utilizador ainda pode alterar ou cancelar."""
+    reservation = db.get(Reservation, reservation_id)
+    if reservation is None:
+        raise ReservationError(404, "Reserva não encontrada.")
+    is_admin = user.role == UserRole.admin
+    if reservation.user_id != user.id and not is_admin:
+        raise ReservationError(403, f"Sem permissão para {verb} esta reserva.")
+    if reservation.status == ReservationStatus.cancelada:
+        raise ReservationError(400, "Esta reserva já está cancelada.")
+    if not is_admin and reservation.start_time - now_utc() < CHANGE_NOTICE:
+        raise ReservationError(
+            400, f"Não é possível {verb} uma reserva com menos de 15 minutos de antecedência."
+        )
+    return reservation
+
+
+def update_reservation(
+    db: Session,
+    user: User,
+    reservation_id: int,
+    room_id: int,
+    start: datetime,
+    end: datetime,
+    purpose: str,
+) -> None:
+    expire_pending(db)
+    reservation = _get_changeable(db, user, reservation_id, "editar")
+    _check_times(start, end)
+    room = _get_active_room(db, room_id)
+    reservation.room_id = room.id
+    reservation.start_time = start
+    reservation.end_time = end
+    reservation.purpose = purpose
+    # Depois de editada, é preciso fazer check-in outra vez.
+    reservation.status = ReservationStatus.pendente
+    reservation.confirmed_at = None
+    log_activity(db, user.id, "alteracao", f"Reserva #{reservation.id} — {purpose[:40]}")
+    _commit_or_conflict(db)
+
+
+def cancel_reservation(db: Session, user: User, reservation_id: int) -> None:
+    expire_pending(db)
+    reservation = _get_changeable(db, user, reservation_id, "cancelar")
+    room = db.get(Room, reservation.room_id)
+    reservation.status = ReservationStatus.cancelada  # não se apaga, para manter o histórico
+    log_activity(
+        db,
+        user.id,
+        "cancelamento",
+        f'"{room.name}" — reserva das {_hour(reservation.start_time)} cancelada',
+    )
+    db.commit()
+
+
+def _confirm(reservation: Reservation) -> None:
+    reservation.status = ReservationStatus.confirmada
+    reservation.confirmed_at = now_utc()
+
+
+def check_in(db: Session, user: User, qr_token: str) -> tuple[Reservation, Room]:
+    expire_pending(db)
+    room = db.scalar(select(Room).where(Room.qr_token == qr_token.strip(), Room.is_active))
+    if room is None:
+        raise ReservationError(404, "QR Code inválido.")
+    now = now_utc()
+    reservation = db.scalar(
+        select(Reservation)
+        .where(
+            Reservation.user_id == user.id,
+            Reservation.room_id == room.id,
+            Reservation.status == ReservationStatus.pendente,
+            # Desde 5 minutos antes do início até 15 minutos depois.
+            Reservation.start_time.between(now - CHECKIN_AFTER, now + CHECKIN_BEFORE),
+        )
+        .order_by(Reservation.start_time)
+        .limit(1)
+        .with_for_update()
+    )
+    if reservation is None:
+        raise ReservationError(
+            404, "Não tens nenhuma reserva pendente para esta sala neste horário."
+        )
+    _confirm(reservation)
+    log_activity(
+        db,
+        user.id,
+        "reserva",
+        f'Check-in em "{room.name}" — reserva das {_hour(reservation.start_time)} confirmada',
+    )
+    db.commit()
+    return reservation, room
+
+
+def confirm_manually(db: Session, admin: User, reservation_id: int) -> None:
+    expire_pending(db)
+    reservation = db.get(Reservation, reservation_id, with_for_update=True)
+    if reservation is None:
+        raise ReservationError(404, "Reserva não encontrada.")
+    if reservation.status == ReservationStatus.confirmada:
+        raise ReservationError(400, "Esta reserva já está confirmada.")
+    if reservation.status == ReservationStatus.cancelada:
+        raise ReservationError(400, "Não é possível confirmar uma reserva cancelada.")
+    room = db.get(Room, reservation.room_id)
+    _confirm(reservation)
+    log_activity(
+        db,
+        admin.id,
+        "checkin",
+        f'Confirmação manual de "{room.name}" — '
+        f"reserva das {_hour(reservation.start_time)} (por admin)",
+    )
+    db.commit()

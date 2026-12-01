@@ -1,0 +1,371 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import select
+
+from app.core.security import create_access_token
+from app.core.time import format_local
+from app.models.activity_log import ActivityLog
+from app.models.reservation import Reservation, ReservationStatus
+from app.models.room import Room
+from app.models.user import User, UserRole
+
+URL = "/api/reservations"
+PENDING, CONFIRMED, CANCELLED = (
+    ReservationStatus.pendente,
+    ReservationStatus.confirmada,
+    ReservationStatus.cancelada,
+)
+
+
+def minutes(amount: float) -> timedelta:
+    return timedelta(minutes=amount)
+
+
+def soon(offset_minutes: float) -> datetime:
+    return datetime.now(UTC) + minutes(offset_minutes)
+
+
+TOMORROW = 24 * 60
+
+
+@pytest.fixture
+def make_user(session):
+    def make(name="ana", role=UserRole.professor):
+        user = User(name=name, email=f"{name}@example.com", password_hash="x", role=role)
+        session.add(user)
+        session.commit()
+        return user
+
+    return make
+
+
+@pytest.fixture
+def ana(make_user):
+    return make_user()
+
+
+@pytest.fixture
+def rui(make_user):
+    return make_user("rui")
+
+
+@pytest.fixture
+def admin(make_user):
+    return make_user("admin", UserRole.admin)
+
+
+@pytest.fixture
+def room(session):
+    room = Room(name="Sala 101", capacity=20)
+    session.add(room)
+    session.commit()
+    return room
+
+
+@pytest.fixture
+def make_reservation(session, ana, room):
+    def make(start_in, duration=60, user=None, status=PENDING, in_room=None):
+        start = soon(start_in)
+        reservation = Reservation(
+            user_id=(user or ana).id,
+            room_id=(in_room or room).id,
+            start_time=start,
+            end_time=start + minutes(duration),
+            purpose="Aula",
+            status=status,
+        )
+        session.add(reservation)
+        session.commit()
+        return reservation
+
+    return make
+
+
+def headers(user) -> dict[str, str]:
+    return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+
+
+def payload(room, start_in=TOMORROW, duration=60, **extra):
+    start = soon(start_in)
+    return {
+        "rooms_id": str(room.id),
+        "start_time": format_local(start),
+        "end_time": format_local(start + minutes(duration)),
+        "purpose": "Aula de programação",
+    } | extra
+
+
+def status_of(session, reservation) -> ReservationStatus:
+    session.refresh(reservation)
+    return reservation.status
+
+
+def log_types(session) -> list[str]:
+    return list(session.scalars(select(ActivityLog.action_type)))
+
+
+# --- criar ---
+
+
+def test_create_uses_the_token_user_and_starts_pending(client, session, ana, rui, room):
+    body = payload(room, user_id=rui.id)  # tentativa de reservar em nome de outro
+
+    response = client.post(URL, json=body, headers=headers(ana))
+
+    assert response.status_code == 201
+    reservation = session.scalars(select(Reservation)).one()
+    assert (reservation.user_id, reservation.status) == (ana.id, PENDING)
+    assert format_local(reservation.start_time) == body["start_time"]
+    assert log_types(session) == ["reserva_pendente"]
+
+
+@pytest.mark.parametrize(
+    ("change", "status", "text"),
+    [
+        ({"start_in": -60}, 400, "já passou"),
+        ({"duration": 14}, 400, "15 minutos"),
+        ({"duration": -30}, 400, "15 minutos"),
+        ({"purpose": "  ab  "}, 400, "purpose"),
+        ({"rooms_id": 999999}, 404, "Sala não encontrada"),
+    ],
+)
+def test_create_rejects_invalid_requests(client, session, ana, room, change, status, text):
+    timing = {k: change.pop(k) for k in list(change) if k in ("start_in", "duration")}
+
+    response = client.post(URL, json=payload(room, **timing) | change, headers=headers(ana))
+
+    assert response.status_code == status
+    assert text in response.json()["mensagem"]
+    assert session.scalars(select(Reservation)).all() == []
+
+
+def test_create_rejects_an_inactive_room(client, session, ana, room):
+    room.is_active = False
+    session.commit()
+
+    assert client.post(URL, json=payload(room), headers=headers(ana)).status_code == 404
+
+
+def test_create_conflict_returns_409_and_writes_no_log(client, session, ana, rui, room):
+    body = payload(room)
+    client.post(URL, json=body, headers=headers(ana))
+
+    response = client.post(URL, json=body, headers=headers(rui))
+
+    assert response.status_code == 409
+    assert response.json() == {"status": "erro", "mensagem": "Sala ocupada neste horário!"}
+    assert log_types(session) == ["reserva_pendente"]
+
+
+# --- listagens ---
+
+
+def test_my_reservations_only_shows_own_in_the_frontend_format(
+    client, ana, rui, room, make_reservation
+):
+    mine = make_reservation(TOMORROW)
+    make_reservation(TOMORROW + 120, user=rui)
+
+    body = client.get(f"{URL}/my", headers=headers(ana)).json()
+
+    assert len(body) == 1
+    assert body[0] == {
+        "id": mine.id,
+        "user_id": ana.id,
+        "room_id": room.id,
+        "start_time": format_local(mine.start_time),
+        "end_time": format_local(mine.end_time),
+        "purpose": "Aula",
+        "status": "pendente",
+        "confirmed_at": None,
+        "room_name": "Sala 101",
+        "room_type": "AULA",
+        "is_past": False,
+    }
+
+
+@pytest.mark.parametrize(
+    ("role", "expected"),
+    [(UserRole.professor, 403), (UserRole.funcionario, 200), (UserRole.admin, 200)],
+)
+def test_all_reservations_is_only_for_staff(client, make_user, make_reservation, role, expected):
+    make_reservation(TOMORROW)
+
+    response = client.get(f"{URL}/all", headers=headers(make_user("x", role)))
+
+    assert response.status_code == expected
+    if expected == 200:
+        assert response.json()[0]["user_name"] == "ana"
+
+
+def test_calendar_hides_cancelled_and_filters_the_window(client, ana, make_reservation):
+    kept = make_reservation(TOMORROW)
+    make_reservation(TOMORROW + 120, status=CANCELLED)
+    make_reservation(TOMORROW * 60)  # daqui a 60 dias
+    today = datetime.now(UTC).date()
+    params = {"start": str(today), "end": str(today + timedelta(days=10))}
+
+    body = client.get(f"{URL}/calendar", params=params, headers=headers(ana)).json()
+
+    assert [event["id"] for event in body] == [kept.id]
+    assert "purpose" not in body[0]
+
+
+def test_by_room_shows_only_current_and_future_active_reservations(
+    client, ana, room, make_reservation
+):
+    kept = make_reservation(TOMORROW)
+    make_reservation(TOMORROW + 120, status=CANCELLED)
+    make_reservation(-300, status=CONFIRMED)  # já terminou
+
+    body = client.get(f"{URL}/by-room?room_id={room.id}", headers=headers(ana)).json()
+
+    assert [r["id"] for r in body] == [kept.id]
+
+
+# --- expiração ---
+
+
+@pytest.mark.parametrize(
+    ("start_in", "status", "expected"),
+    [
+        (-16, PENDING, CANCELLED),
+        (-14, PENDING, PENDING),
+        (-16, CONFIRMED, CONFIRMED),
+    ],
+)
+def test_pending_reservations_expire_after_15_minutes(
+    client, session, ana, make_reservation, start_in, status, expected
+):
+    reservation = make_reservation(start_in, status=status)
+
+    client.get(f"{URL}/my", headers=headers(ana))
+    client.get(f"{URL}/my", headers=headers(ana))
+
+    assert status_of(session, reservation) == expected
+    assert log_types(session) == (["cancelamento"] if expected != status else [])
+
+
+def test_an_expired_reservation_no_longer_marks_the_room_in_use(client, ana, make_reservation):
+    make_reservation(-20)
+
+    assert client.get("/api/rooms", headers=headers(ana)).json()[0]["status"] == "disponivel"
+
+
+# --- check-in ---
+
+
+@pytest.mark.parametrize(
+    ("start_in", "allowed"), [(6, False), (4, True), (-14, True), (-16, False)]
+)
+def test_check_in_window(client, session, ana, room, make_reservation, start_in, allowed):
+    reservation = make_reservation(start_in)
+
+    response = client.post(f"{URL}/checkin", json={"qr_token": room.qr_token}, headers=headers(ana))
+
+    assert response.status_code == (200 if allowed else 404)
+    assert (status_of(session, reservation) == CONFIRMED) is allowed
+    assert (reservation.confirmed_at is not None) is allowed
+
+
+def test_check_in_requires_your_own_reservation_and_the_right_qr_code(
+    client, session, ana, rui, room, make_reservation
+):
+    reservation = make_reservation(0)
+    other_room = Room(name="Sala 102", capacity=10)
+    session.add(other_room)
+    session.commit()
+
+    def check_in(user, token):
+        body = {"qr_token": token}
+        return client.post(f"{URL}/checkin", json=body, headers=headers(user)).status_code
+
+    assert check_in(rui, room.qr_token) == 404
+    assert check_in(ana, other_room.qr_token) == 404
+    assert check_in(ana, "token-inventado") == 404
+    assert status_of(session, reservation) == PENDING
+
+
+@pytest.mark.parametrize(("role", "expected"), [("professor", 403), ("funcionario", 403)])
+def test_manual_confirmation_is_only_for_admins(
+    client, make_user, make_reservation, role, expected
+):
+    reservation = make_reservation(TOMORROW)
+
+    response = client.post(
+        f"{URL}/confirm-manual",
+        json={"id": reservation.id},
+        headers=headers(make_user("y", UserRole(role))),
+    )
+
+    assert response.status_code == expected
+
+
+def test_manual_confirmation(client, session, admin, make_reservation):
+    reservation = make_reservation(TOMORROW)
+    url, body = f"{URL}/confirm-manual", {"id": reservation.id}
+
+    first = client.post(url, json=body, headers=headers(admin))
+    second = client.post(url, json=body, headers=headers(admin))
+
+    assert (first.status_code, second.status_code) == (200, 400)
+    assert status_of(session, reservation) == CONFIRMED
+
+
+# --- cancelar e editar ---
+
+
+def cancel(client, user, reservation):
+    return client.request("DELETE", URL, json={"id": reservation.id}, headers=headers(user))
+
+
+def test_only_the_owner_or_an_admin_can_cancel(client, session, ana, rui, admin, make_reservation):
+    mine = make_reservation(TOMORROW)
+    other = make_reservation(TOMORROW + 120)
+
+    assert cancel(client, rui, mine).status_code == 403
+    assert cancel(client, ana, mine).status_code == 200
+    assert cancel(client, admin, other).status_code == 200
+    assert cancel(client, ana, mine).status_code == 400  # já cancelada
+    assert status_of(session, mine) == CANCELLED
+
+
+def test_late_changes_are_only_allowed_to_admins(client, ana, admin, make_reservation):
+    reservation = make_reservation(10)
+
+    assert cancel(client, ana, reservation).status_code == 400
+    assert cancel(client, admin, reservation).status_code == 200
+
+
+def edit(client, user, reservation, room, **changes):
+    body = payload(room, **changes) | {"id": reservation.id}
+    return client.put(URL, json=body, headers=headers(user))
+
+
+def test_editing_requires_a_new_check_in(client, session, ana, room, make_reservation):
+    reservation = make_reservation(TOMORROW, status=CONFIRMED)
+
+    assert edit(client, ana, reservation, room, start_in=TOMORROW + 300).status_code == 200
+    assert status_of(session, reservation) == PENDING
+
+
+def test_editing_can_overlap_its_own_old_time(client, ana, room, make_reservation):
+    reservation = make_reservation(TOMORROW)
+
+    assert edit(client, ana, reservation, room, start_in=TOMORROW + 15).status_code == 200
+
+
+def test_invalid_edits_are_rejected(client, session, ana, rui, room, make_reservation):
+    reservation = make_reservation(TOMORROW)
+    make_reservation(TOMORROW + 300, user=rui)
+    cancelled = make_reservation(TOMORROW + 600, status=CANCELLED)
+    original_start = reservation.start_time
+
+    assert edit(client, rui, reservation, room).status_code == 403
+    assert edit(client, ana, reservation, room, start_in=TOMORROW + 300).status_code == 409
+    assert edit(client, ana, reservation, room, start_in=-60).status_code == 400
+    assert edit(client, ana, cancelled, room, start_in=TOMORROW + 900).status_code == 400
+    session.refresh(reservation)
+    assert reservation.start_time == original_start
+    assert status_of(session, cancelled) == CANCELLED

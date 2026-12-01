@@ -18,6 +18,7 @@ from app.schemas.rooms import (
     RoomUpdate,
     RoomWithStatus,
 )
+from app.services import reservations as reservation_service
 from app.services import rooms as room_service
 from app.services.activity import log_activity
 
@@ -37,6 +38,7 @@ def get_active_room(db: DbSession, room_id: int) -> Room:
 
 @router.get("")
 def list_rooms(db: DbSession) -> list[RoomWithStatus]:
+    reservation_service.expire_pending(db)
     return [
         RoomWithStatus(**RoomOut.model_validate(room).model_dump(), status=status)
         for room, status in room_service.list_active_with_status(db)
@@ -50,6 +52,7 @@ def available_rooms(
     start, end = local_datetime(date, start_time), local_datetime(date, end_time)
     if end <= start:
         raise HTTPException(400, "A hora de fim tem de ser depois da hora de início.")
+    reservation_service.expire_pending(db)
     return [
         RoomWithStatus(**RoomOut.model_validate(room).model_dump(), status="disponivel")
         for room in room_service.find_available(db, start, end)

@@ -5,6 +5,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.services.reservations import ReservationError
+
 
 def error_response(status_code: int, message: str, headers=None) -> JSONResponse:
     return JSONResponse(
@@ -16,6 +18,10 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
         return error_response(exc.status_code, str(exc.detail), exc.headers)
+
+    @app.exception_handler(ReservationError)
+    async def reservation_error(request: Request, exc: ReservationError) -> JSONResponse:
+        return error_response(exc.status_code, exc.message)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
