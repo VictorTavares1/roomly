@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import CurrentUser, DbSession
+from app.core.rate_limit import clear_attempts, register_attempt
 from app.core.security import (
     DUMMY_HASH,
     create_access_token,
@@ -25,10 +26,14 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 @router.post("/login")
 def login(data: LoginRequest, db: DbSession) -> LoginResponse:
-    user = db.scalar(select(User).where(User.email == data.email.strip().lower()))
+    email = data.email.strip().lower()
+    if not register_attempt(db, email):
+        raise HTTPException(429, "Demasiadas tentativas. Tenta novamente em 15 minutos.")
+    user = db.scalar(select(User).where(User.email == email))
     password_ok = verify_password(data.password, user.password_hash if user else DUMMY_HASH)
     if user is None or not password_ok:
         raise HTTPException(401, "Email ou palavra-passe incorretos.")
+    clear_attempts(db, email)
     # Só depois de validar a password, para não revelar que contas existem.
     if not user.is_active:
         raise HTTPException(403, "Conta desativada. Contacte a administração.")

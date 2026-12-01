@@ -206,3 +206,13 @@ def test_cors_allows_only_the_frontend_origin(client):
 
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:5173"
     assert "access-control-allow-origin" not in denied.headers
+
+
+def test_login_is_blocked_after_repeated_failures(client, user):
+    for _ in range(5):
+        assert login(client, password="errada").status_code == 401
+
+    response = login(client)  # mesmo com a password certa
+
+    assert response.status_code == 429
+    assert response.json()["status"] == "erro"
