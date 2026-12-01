@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import Layout from "../components/Layout";
 import RoomCard from "../components/RoomCard";
 import { roomService, reservationService } from "../services/api";
+import { useSSE } from "../hooks/useSSE";
 import { useAuth } from "../context/AuthContext";
 import { translateMessage } from "../utils/translations";
 import TimeSelect from "../components/TimeSelect";
@@ -138,6 +139,8 @@ export default function Rooms() {
         const interval = setInterval(fetchRooms, 10000);
         return () => clearInterval(interval);
     }, [fetchRooms]);
+
+    useSSE(["rooms", "reservations"], fetchRooms);
 
     // Search filters live; dropdowns applied via button
     useEffect(() => {

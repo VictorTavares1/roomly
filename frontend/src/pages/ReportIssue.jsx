@@ -9,6 +9,7 @@ import {
 import toast from "react-hot-toast";
 import Layout from "../components/Layout";
 import { roomService, reportService } from "../services/api";
+import { useSSE } from "../hooks/useSSE";
 import { useAuth } from "../context/AuthContext";
 import { translateMessage } from "../utils/translations";
 
@@ -203,6 +204,8 @@ export default function ReportIssue() {
             return () => clearInterval(interval);
         }
     }, [loadReports, user]);
+
+    useSSE(["reports"], loadReports);
 
     const pendingCount = reports.filter(r => r.status === "pendente").length;
 

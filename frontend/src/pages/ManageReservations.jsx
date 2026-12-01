@@ -4,6 +4,7 @@ import Pagination from "../components/Pagination";
 import toast from "react-hot-toast";
 import Layout from "../components/Layout";
 import { reservationService, roomService } from "../services/api";
+import { useSSE } from "../hooks/useSSE";
 import { translateMessage } from "../utils/translations";
 import TimeSelect from "../components/TimeSelect";
 import DateSelect from "../components/DateSelect";
@@ -43,6 +44,8 @@ export default function ManageReservations() {
         const interval = setInterval(fetchReservations, 10000);
         return () => clearInterval(interval);
     }, [fetchReservations]);
+
+    useSSE(["reservations"], fetchReservations);
 
     const handleDelete = async (id) => {
         toast((t) => (

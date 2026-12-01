@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import Layout from "../components/Layout";
 import { dashboardService } from "../services/api";
+import { useSSE } from "../hooks/useSSE";
 import { useAuth } from "../context/AuthContext";
 
 /* ─── helpers ─── */
@@ -157,6 +158,8 @@ export default function Dashboard() {
         const interval = setInterval(fetchStats, 10000);
         return () => clearInterval(interval);
     }, [fetchStats]);
+
+    useSSE(["reservations", "reports", "rooms"], fetchStats);
 
     return (
         <Layout>

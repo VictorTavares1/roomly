@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
 import Layout from "../components/Layout";
 import { reportService } from "../services/api";
+import { useSSE } from "../hooks/useSSE";
 
 const STATUS = {
     pendente:  { label: "Pendente",  bg: "bg-amber-50 dark:bg-amber-900/20",     text: "text-amber-700 dark:text-amber-400",     dot: "bg-amber-400",   ring: "ring-amber-200 dark:ring-amber-800" },
@@ -75,6 +76,8 @@ export default function ManageReports() {
         const interval = setInterval(loadReports, 10000);
         return () => clearInterval(interval);
     }, [loadReports]);
+
+    useSSE(["reports"], loadReports);
 
     const handleUpdateStatus = async (id, newStatus) => {
         const label = newStatus === "resolvido" ? "resolvido" : "em curso";

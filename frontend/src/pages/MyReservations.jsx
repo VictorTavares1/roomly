@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import Layout from "../components/Layout";
 import { reservationService, roomService } from "../services/api";
+import { useSSE } from "../hooks/useSSE";
 import { useAuth } from "../context/AuthContext";
 import TimeSelect from "../components/TimeSelect";
 import DateSelect from "../components/DateSelect";
@@ -56,6 +57,8 @@ export default function MyReservations() {
         const interval = setInterval(fetchReservations, 10000);
         return () => clearInterval(interval);
     }, [fetchReservations]);
+
+    useSSE(["reservations"], fetchReservations);
 
     const isPast = (r) => {
         if (r.status === "cancelada") return true;
