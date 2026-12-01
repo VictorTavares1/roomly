@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, dashboard, health, reservations, rooms
+from app.api import auth, dashboard, health, reservations, rooms, users
 from app.api.errors import register_error_handlers
 from app.core import config
 
@@ -18,3 +18,4 @@ app.include_router(auth.router)
 app.include_router(rooms.router)
 app.include_router(reservations.router)
 app.include_router(dashboard.router)
+app.include_router(users.router)
