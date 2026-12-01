@@ -3,25 +3,15 @@ from datetime import UTC, datetime, timedelta
 import jwt
 import pytest
 from fastapi import HTTPException
-from fastapi.testclient import TestClient
 
 from app.api.deps import require_roles
 from app.cli import create_admin
 from app.core import config
-from app.core.db import get_db
 from app.core.security import create_access_token, hash_password, verify_password
-from app.main import app
 from app.models.user import User, UserRole
 
 PASSWORD = "segredo-de-teste"
 BAD_LOGIN = {"status": "erro", "mensagem": "Email ou palavra-passe incorretos."}
-
-
-@pytest.fixture
-def client(session):
-    app.dependency_overrides[get_db] = lambda: session
-    yield TestClient(app)
-    app.dependency_overrides.clear()
 
 
 @pytest.fixture

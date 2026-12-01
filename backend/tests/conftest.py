@@ -52,3 +52,33 @@ def session(engine):
         with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
             yield db
         transaction.rollback()
+
+
+@pytest.fixture
+def client(session):
+    """Cliente HTTP da API que usa a sessão isolada do teste."""
+    from fastapi.testclient import TestClient
+
+    from app.core.db import get_db
+    from app.main import app
+
+    app.dependency_overrides[get_db] = lambda: session
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def headers_for(session):
+    """Cria um utilizador com o papel pedido e devolve o cabeçalho de autenticação."""
+    from app.core.security import create_access_token
+    from app.models.user import User, UserRole
+
+    def make(role: UserRole = UserRole.professor) -> dict[str, str]:
+        user = User(
+            name=role.value, email=f"{role.value}@example.com", password_hash="x", role=role
+        )
+        session.add(user)
+        session.commit()
+        return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+
+    return make
