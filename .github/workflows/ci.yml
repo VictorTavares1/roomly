@@ -7,6 +7,21 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    # PostgreSQL temporário, só para este job. A password é apenas de testes.
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: roomly
+          POSTGRES_PASSWORD: roomly_dev
+          POSTGRES_DB: roomly
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U roomly"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -18,3 +33,6 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest
+      # Falha se os modelos mudarem sem a migração correspondente.
+      - run: uv run alembic upgrade head
+      - run: uv run alembic check
