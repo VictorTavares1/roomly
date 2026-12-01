@@ -1,0 +1,33 @@
+"""Configuração lida de variáveis de ambiente."""
+
+import logging
+import os
+import secrets
+
+logger = logging.getLogger(__name__)
+
+# HS256 pede uma chave com pelo menos 32 bytes.
+MIN_SECRET_BYTES = 32
+
+
+def load_jwt_secret() -> str:
+    secret = os.getenv("JWT_SECRET")
+    if not secret:
+        # Nunca há uma chave fixa no código: o repositório é público.
+        logger.warning(
+            "JWT_SECRET não definido: a usar uma chave temporária. "
+            "As sessões deixam de ser válidas quando a API reiniciar."
+        )
+        return secrets.token_urlsafe(48)
+    if len(secret.encode()) < MIN_SECRET_BYTES:
+        raise RuntimeError(f"JWT_SECRET tem de ter pelo menos {MIN_SECRET_BYTES} bytes.")
+    return secret
+
+
+JWT_SECRET = load_jwt_secret()
+ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "60"))
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]

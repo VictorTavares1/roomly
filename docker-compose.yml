@@ -22,6 +22,8 @@ services:
     environment:
       # Dentro da rede do Compose, a base de dados chama-se "db" e não "localhost".
       DATABASE_URL: postgresql+psycopg://roomly:roomly_dev@db:5432/roomly
+      # Opcional (num ficheiro .env, fora do git). Sem ele, a API gera uma chave temporária.
+      JWT_SECRET: ${JWT_SECRET:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

@@ -1,0 +1,63 @@
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.api.deps import CurrentUser, DbSession
+from app.core.security import (
+    DUMMY_HASH,
+    create_access_token,
+    hash_password,
+    verify_password,
+)
+from app.models.user import User
+from app.schemas.auth import (
+    LoginRequest,
+    LoginResponse,
+    Message,
+    PasswordUpdate,
+    ProfileResponse,
+    ProfileUpdate,
+    UserOut,
+)
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+@router.post("/login")
+def login(data: LoginRequest, db: DbSession) -> LoginResponse:
+    user = db.scalar(select(User).where(User.email == data.email.strip().lower()))
+    password_ok = verify_password(data.password, user.password_hash if user else DUMMY_HASH)
+    if user is None or not password_ok:
+        raise HTTPException(401, "Email ou palavra-passe incorretos.")
+    # Só depois de validar a password, para não revelar que contas existem.
+    if not user.is_active:
+        raise HTTPException(403, "Conta desativada. Contacte a administração.")
+    return LoginResponse(
+        mensagem="Login realizado com sucesso!",
+        user=UserOut.model_validate(user),
+        token=create_access_token(user.id),
+    )
+
+
+@router.put("/password")
+def update_password(data: PasswordUpdate, user: CurrentUser, db: DbSession) -> Message:
+    if not verify_password(data.current_password, user.password_hash):
+        # 400 e não 401: o frontend trata qualquer 401 como sessão expirada.
+        raise HTTPException(400, "Senha atual incorreta.")
+    user.password_hash = hash_password(data.new_password)
+    db.commit()
+    return Message(mensagem="Senha atualizada com sucesso!")
+
+
+@router.put("/profile")
+def update_profile(data: ProfileUpdate, user: CurrentUser, db: DbSession) -> ProfileResponse:
+    user.name = data.name
+    user.email = data.email.lower()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Este email já está em uso por outra conta.") from None
+    return ProfileResponse(
+        mensagem="Perfil atualizado com sucesso!", user=UserOut.model_validate(user)
+    )
