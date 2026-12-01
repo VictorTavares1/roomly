@@ -3,6 +3,7 @@
 import logging
 import os
 import secrets
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ def load_jwt_secret() -> str:
 
 JWT_SECRET = load_jwt_secret()
 ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "60"))
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "uploads")).resolve()
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
