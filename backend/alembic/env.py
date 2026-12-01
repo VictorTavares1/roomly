@@ -4,7 +4,9 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 from app.core.db import DATABASE_URL
+from app.models.activity_log import ActivityLog  # noqa: F401
 from app.models.base import Base
+from app.models.report import Report  # noqa: F401
 from app.models.reservation import Reservation  # noqa: F401
 from app.models.room import Room  # noqa: F401
 from app.models.user import User  # noqa: F401
