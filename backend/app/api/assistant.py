@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.ai.agent import run_assistant
 from app.ai.limits import SlidingWindowLimiter
-from app.ai.llm import ChatModel, GroqChatModel, LLMUnavailable
+from app.ai.llm import ChatModel, GroqChatModel, LLMBusy, LLMUnavailable
 from app.api.deps import CurrentUser, DbSession
 from app.core import config
 from app.schemas.assistant import ChatRequest
@@ -48,6 +48,10 @@ def chat(
         return failure(429, "Fizeste muitos pedidos seguidos. Tenta novamente daqui a uns minutos.")
     try:
         reply = run_assistant(db, user, data.message, data.history, model, now_utc())
+    except LLMBusy:
+        return failure(
+            503, "O assistente está com muitos pedidos. Tenta novamente daqui a uns segundos."
+        )
     except LLMUnavailable:
         return failure(503, "O assistente está indisponível. Tenta novamente daqui a pouco.")
     return {"type": "message", "message": reply}

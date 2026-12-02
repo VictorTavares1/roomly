@@ -30,6 +30,10 @@ class LLMUnavailable(Exception):
     """O modelo não respondeu (rede, limite de pedidos, chave inválida...)."""
 
 
+class LLMBusy(LLMUnavailable):
+    """O Groq está a limitar os pedidos (plano gratuito): vale a pena tentar daqui a pouco."""
+
+
 class MalformedToolCall(Exception):
     """O modelo escreveu uma chamada a ferramenta que o Groq não conseguiu interpretar."""
 
@@ -41,6 +45,9 @@ class ChatModel(Protocol):
 class GroqChatModel:
     def __init__(self, api_key: str, model: str, timeout: float = 20.0) -> None:
         self.model = model
+        # Os modelos de raciocínio (gpt-oss) podem deixar o "pensamento" escapar para a resposta.
+        # Reduzir o esforço de raciocínio piorou as ferramentas (5/8 contra 8/8): não se mexe.
+        self.extra = {"include_reasoning": False} if model.startswith("openai/gpt-oss") else {}
         self.client = groq.Groq(api_key=api_key, timeout=timeout, max_retries=1)
 
     def chat(self, messages: list[dict], tools: list[dict]) -> LLMReply:
@@ -52,13 +59,17 @@ class GroqChatModel:
                 tool_choice="auto",
                 parallel_tool_calls=False,
                 temperature=0,
-                max_tokens=600,
+                max_tokens=1000,  # os modelos de raciocínio gastam parte destes tokens a pensar
+                **self.extra,
             )
         except groq.BadRequestError as error:
             if "tool_use_failed" in str(error):
                 raise MalformedToolCall from error
             logger.error("Groq recusou o pedido (%s).", type(error).__name__)
             raise LLMUnavailable from error
+        except groq.RateLimitError as error:
+            logger.warning("Groq a limitar os pedidos.")
+            raise LLMBusy from error
         except groq.APIError as error:
             # Só o tipo do erro: a mensagem pode incluir partes do pedido.
             logger.error("Groq indisponível (%s).", type(error).__name__)

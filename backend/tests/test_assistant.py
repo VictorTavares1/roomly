@@ -4,9 +4,9 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.ai.agent import FALLBACK, MAX_HISTORY, MAX_STEPS, clean_history
+from app.ai.agent import FALLBACK, MAX_HISTORY, MAX_STEPS, clean_history, plain_text
 from app.ai.limits import SlidingWindowLimiter
-from app.ai.llm import LLMReply, LLMUnavailable, MalformedToolCall, ToolCall
+from app.ai.llm import LLMBusy, LLMReply, LLMUnavailable, MalformedToolCall, ToolCall
 from app.api import assistant as assistant_api
 from app.core.security import create_access_token
 from app.models.reservation import Reservation, ReservationStatus
@@ -297,6 +297,13 @@ def test_model_failure_returns_503_in_the_format_the_chat_shows(ask):
     assert body["type"] == "message" and "indisponível" in body["message"]
 
 
+def test_a_rate_limited_model_asks_the_user_to_wait(ask):
+    response = ask(FakeModel(LLMBusy()))
+
+    assert response.status_code == 503
+    assert "muitos pedidos" in response.json()["message"]
+
+
 def test_without_an_api_key_the_assistant_is_off(client, ana, monkeypatch):
     from app.core import config
 
@@ -390,3 +397,13 @@ def test_the_assistant_has_no_cancel_or_admin_tools():
         assert not {"user_id", "users_id", "user"} & set(
             tool["function"]["parameters"]["properties"]
         )
+
+
+def test_replies_are_cleaned_for_the_plain_text_chat():
+    reply = "Reserva **feita**!\u202f A Sala\u00a01 fica pendente; faz check\u2011in."
+
+    assert plain_text(reply) == "Reserva feita! A Sala 1 fica pendente; faz check-in."
+
+
+def test_an_empty_reply_becomes_the_fallback(ask):
+    assert ask(FakeModel(LLMReply("  **  "))).json()["message"] == FALLBACK

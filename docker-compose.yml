@@ -27,6 +27,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-}
       # Chave do Groq: vem do ficheiro .env (fora do git). Sem ela, o assistente fica desligado.
       GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
     volumes:
       - uploads:/app/uploads
     ports:
