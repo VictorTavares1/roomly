@@ -32,6 +32,17 @@ jobs:
           version: "0.13.10"
       - run: uv sync --locked
       - run: uv run ruff check .
+      # O modelo de embeddings (~220 MB) fica em cache entre execuções.
+      - uses: actions/cache@v6
+        with:
+          path: backend/models
+          key: embeddings-${{ hashFiles('backend/app/core/config.py') }}
+      # Avalia a pesquisa no regulamento. Falha se o hit@3 descer abaixo de 80%
+      # (medido: 87% nas perguntas "test"). Corre antes do pytest, para o modelo já estar
+      # descarregado quando os testes com o modelo real arrancarem.
+      - run: uv run python -m evals.run --suite retrieval --split test --min-hit3 80
+        env:
+          HF_HUB_DISABLE_XET: "1"
       - run: uv run pytest
       # Falha se os modelos mudarem sem a migração correspondente.
       - run: uv run alembic upgrade head

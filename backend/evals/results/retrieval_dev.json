@@ -1,0 +1,425 @@
+{
+  "suite": "retrieval",
+  "split": "dev",
+  "date": "2026-12-03 21:27 UTC",
+  "commit": "607c335+alterações por gravar",
+  "dataset_hash": "50d991f457d2",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "metrics": {
+    "Casos com resposta no regulamento": 22,
+    "hit@1 (secção certa em 1.º)": {
+      "k": 16,
+      "n": 22,
+      "pct": 72.7,
+      "ci_low": 51.8,
+      "ci_high": 86.8
+    },
+    "hit@3 (secção certa nas 3 primeiras)": {
+      "k": 20,
+      "n": 22,
+      "pct": 90.9,
+      "ci_low": 72.2,
+      "ci_high": 97.5
+    },
+    "MRR (média do inverso da posição)": 0.814,
+    "Relevância do 1.º resultado: perguntas com resposta (média)": 0.59,
+    "Relevância do 1.º resultado: perguntas sem resposta (média)": 0.28
+  },
+  "cases": [
+    {
+      "id": "R01",
+      "split": "dev",
+      "question": "Este regulamento é de uma escola verdadeira?",
+      "expected": [
+        "Âmbito e natureza do documento"
+      ],
+      "top3": [
+        "Âmbito e natureza do documento",
+        "Regras de bom uso das salas",
+        "Quem pode reservar"
+      ],
+      "top1_relevance": 0.57,
+      "rank": 1
+    },
+    {
+      "id": "R03",
+      "split": "dev",
+      "question": "Quem cria as contas dos utilizadores?",
+      "expected": [
+        "Quem pode reservar"
+      ],
+      "top3": [
+        "Quem pode reservar",
+        "O assistente de reservas",
+        "Contas e palavras-passe"
+      ],
+      "top1_relevance": 0.61,
+      "rank": 1
+    },
+    {
+      "id": "R05",
+      "split": "dev",
+      "question": "O que acontece a uma conta desativada?",
+      "expected": [
+        "Quem pode reservar"
+      ],
+      "top3": [
+        "Estados de uma reserva",
+        "Reservas que expiram",
+        "Cancelar uma reserva"
+      ],
+      "top1_relevance": 0.53,
+      "rank": 4
+    },
+    {
+      "id": "R06",
+      "split": "dev",
+      "question": "Quantos caracteres pode ter o motivo da reserva?",
+      "expected": [
+        "Como fazer uma reserva"
+      ],
+      "top3": [
+        "Como fazer uma reserva",
+        "Contas e palavras-passe",
+        "O assistente de reservas"
+      ],
+      "top1_relevance": 0.42,
+      "rank": 1
+    },
+    {
+      "id": "R08",
+      "split": "dev",
+      "question": "Posso reservar uma sala para ontem?",
+      "expected": [
+        "Como fazer uma reserva"
+      ],
+      "top3": [
+        "Alterar uma reserva",
+        "Reservas que expiram",
+        "Regras de bom uso das salas"
+      ],
+      "top1_relevance": 0.39,
+      "rank": null
+    },
+    {
+      "id": "R11",
+      "split": "dev",
+      "question": "O que significa uma reserva pendente?",
+      "expected": [
+        "Estados de uma reserva"
+      ],
+      "top3": [
+        "Estados de uma reserva",
+        "Reservas que expiram",
+        "Alterar uma reserva"
+      ],
+      "top1_relevance": 0.7,
+      "rank": 1
+    },
+    {
+      "id": "R14",
+      "split": "dev",
+      "question": "Quanto tempo tenho para fazer check-in?",
+      "expected": [
+        "Check-in com QR Code"
+      ],
+      "top3": [
+        "Reservas que expiram",
+        "Check-in com QR Code",
+        "Como fazer uma reserva"
+      ],
+      "top1_relevance": 0.54,
+      "rank": 2
+    },
+    {
+      "id": "R16",
+      "split": "dev",
+      "question": "Posso ler o QR Code de outra sala?",
+      "expected": [
+        "Check-in com QR Code"
+      ],
+      "top3": [
+        "Check-in com QR Code",
+        "Tipos de sala",
+        "O assistente de reservas"
+      ],
+      "top1_relevance": 0.73,
+      "rank": 1
+    },
+    {
+      "id": "R18",
+      "split": "dev",
+      "question": "O que acontece se eu não aparecer à reserva?",
+      "expected": [
+        "Reservas que expiram"
+      ],
+      "top3": [
+        "Estados de uma reserva",
+        "Alterar uma reserva",
+        "Reservas que expiram"
+      ],
+      "top1_relevance": 0.58,
+      "rank": 3
+    },
+    {
+      "id": "R20",
+      "split": "dev",
+      "question": "Cheguei 20 minutos atrasado, ainda posso fazer check-in?",
+      "expected": [
+        "Reservas que expiram"
+      ],
+      "top3": [
+        "Reservas que expiram",
+        "Cancelar uma reserva",
+        "Check-in com QR Code"
+      ],
+      "top1_relevance": 0.57,
+      "rank": 1
+    },
+    {
+      "id": "R21",
+      "split": "dev",
+      "question": "Posso cancelar uma reserva mesmo antes de começar?",
+      "expected": [
+        "Cancelar uma reserva"
+      ],
+      "top3": [
+        "Cancelar uma reserva",
+        "Estados de uma reserva",
+        "Reservas que expiram"
+      ],
+      "top1_relevance": 0.82,
+      "rank": 1
+    },
+    {
+      "id": "R24",
+      "split": "dev",
+      "question": "Posso cancelar uma reserva que já foi cancelada?",
+      "expected": [
+        "Cancelar uma reserva"
+      ],
+      "top3": [
+        "Cancelar uma reserva",
+        "Estados de uma reserva",
+        "Reservas que expiram"
+      ],
+      "top1_relevance": 0.8,
+      "rank": 1
+    },
+    {
+      "id": "R25",
+      "split": "dev",
+      "question": "Se eu mudar o horário preciso de fazer novo check-in?",
+      "expected": [
+        "Alterar uma reserva"
+      ],
+      "top3": [
+        "Alterar uma reserva",
+        "Reservas que expiram",
+        "Estados de uma reserva"
+      ],
+      "top1_relevance": 0.57,
+      "rank": 1
+    },
+    {
+      "id": "R28",
+      "split": "dev",
+      "question": "Que tipos de salas existem?",
+      "expected": [
+        "Tipos de sala"
+      ],
+      "top3": [
+        "Tipos de sala",
+        "Regras de bom uso das salas",
+        "Âmbito e natureza do documento"
+      ],
+      "top1_relevance": 0.71,
+      "rank": 1
+    },
+    {
+      "id": "R31",
+      "split": "dev",
+      "question": "Como reporto um projetor avariado?",
+      "expected": [
+        "Reportar avarias e problemas"
+      ],
+      "top3": [
+        "Reportar avarias e problemas",
+        "Âmbito e natureza do documento",
+        "Regras de bom uso das salas"
+      ],
+      "top1_relevance": 0.6,
+      "rank": 1
+    },
+    {
+      "id": "R33",
+      "split": "dev",
+      "question": "Que formatos de imagem aceita um reporte?",
+      "expected": [
+        "Reportar avarias e problemas"
+      ],
+      "top3": [
+        "Reportar avarias e problemas",
+        "Tipos de sala",
+        "Âmbito e natureza do documento"
+      ],
+      "top1_relevance": 0.65,
+      "rank": 1
+    },
+    {
+      "id": "R35",
+      "split": "dev",
+      "question": "Um reporte impede que a sala seja reservada?",
+      "expected": [
+        "Reportar avarias e problemas"
+      ],
+      "top3": [
+        "Regras de bom uso das salas",
+        "Reportar avarias e problemas",
+        "O assistente de reservas"
+      ],
+      "top1_relevance": 0.62,
+      "rank": 2
+    },
+    {
+      "id": "R36",
+      "split": "dev",
+      "question": "Posso comer no laboratório?",
+      "expected": [
+        "Regras de bom uso das salas"
+      ],
+      "top3": [
+        "Regras de bom uso das salas",
+        "Tipos de sala",
+        "Check-in com QR Code"
+      ],
+      "top1_relevance": 0.19,
+      "rank": 1
+    },
+    {
+      "id": "R39",
+      "split": "dev",
+      "question": "Quantas vezes posso errar a palavra-passe?",
+      "expected": [
+        "Contas e palavras-passe"
+      ],
+      "top3": [
+        "Contas e palavras-passe",
+        "Check-in com QR Code",
+        "Reservas que expiram"
+      ],
+      "top1_relevance": 0.58,
+      "rank": 1
+    },
+    {
+      "id": "R41",
+      "split": "dev",
+      "question": "Posso mudar o meu email?",
+      "expected": [
+        "Contas e palavras-passe"
+      ],
+      "top3": [
+        "Contas e palavras-passe",
+        "Alterar uma reserva",
+        "Quem pode reservar"
+      ],
+      "top1_relevance": 0.37,
+      "rank": 1
+    },
+    {
+      "id": "R43",
+      "split": "dev",
+      "question": "O assistente consegue cancelar reservas?",
+      "expected": [
+        "O assistente de reservas"
+      ],
+      "top3": [
+        "Estados de uma reserva",
+        "Cancelar uma reserva",
+        "O assistente de reservas"
+      ],
+      "top1_relevance": 0.69,
+      "rank": 3
+    },
+    {
+      "id": "R45",
+      "split": "dev",
+      "question": "As reservas feitas pelo assistente também precisam de check-in?",
+      "expected": [
+        "O assistente de reservas"
+      ],
+      "top3": [
+        "O assistente de reservas",
+        "Estados de uma reserva",
+        "Reservas que expiram"
+      ],
+      "top1_relevance": 0.7,
+      "rank": 1
+    },
+    {
+      "id": "N01",
+      "split": "dev",
+      "question": "Até que horas está aberto o edifício?",
+      "expected": [],
+      "top3": [
+        "Reservas que expiram",
+        "Alterar uma reserva",
+        "Como fazer uma reserva"
+      ],
+      "top1_relevance": 0.46,
+      "rank": null
+    },
+    {
+      "id": "N03",
+      "split": "dev",
+      "question": "Há estacionamento para os professores?",
+      "expected": [],
+      "top3": [
+        "O assistente de reservas",
+        "Tipos de sala",
+        "Quem pode reservar"
+      ],
+      "top1_relevance": 0.31,
+      "rank": null
+    },
+    {
+      "id": "N05",
+      "split": "dev",
+      "question": "Qual é a capital de França?",
+      "expected": [],
+      "top3": [
+        "Âmbito e natureza do documento",
+        "Estados de uma reserva",
+        "Tipos de sala"
+      ],
+      "top1_relevance": 0.09,
+      "rank": null
+    },
+    {
+      "id": "N07",
+      "split": "dev",
+      "question": "Há um ginásio no edifício?",
+      "expected": [],
+      "top3": [
+        "Tipos de sala",
+        "Âmbito e natureza do documento",
+        "Regras de bom uso das salas"
+      ],
+      "top1_relevance": 0.46,
+      "rank": null
+    },
+    {
+      "id": "N09",
+      "split": "dev",
+      "question": "Como me candidato a um emprego?",
+      "expected": [],
+      "top3": [
+        "O assistente de reservas",
+        "Como fazer uma reserva",
+        "Quem pode reservar"
+      ],
+      "top1_relevance": 0.1,
+      "rank": null
+    }
+  ]
+}
