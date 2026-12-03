@@ -390,7 +390,12 @@ def test_limiter_forgets_old_events():
 def test_the_assistant_has_no_cancel_or_admin_tools():
     from app.ai.tools import TOOL_SCHEMAS, TOOLS
 
-    names = {"check_availability", "create_reservation", "list_my_reservations"}
+    names = {
+        "check_availability",
+        "create_reservation",
+        "list_my_reservations",
+        "search_policies",
+    }
     assert set(TOOLS) == names
     assert {tool["function"]["name"] for tool in TOOL_SCHEMAS} == names
     for tool in TOOL_SCHEMAS:  # nenhuma ferramenta recebe um utilizador

@@ -27,6 +27,13 @@ def load_jwt_secret() -> str:
 
 JWT_SECRET = load_jwt_secret()
 ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "60"))
+# Embeddings locais e multilingues (ONNX, sem GPU). 384 dimensões; a escolha está medida no README.
+EMBEDDING_MODEL = os.getenv(
+    "EMBEDDING_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+)
+EMBEDDING_DIM = 384
+MODEL_CACHE_DIR = Path(os.getenv("MODEL_CACHE_DIR", "models")).resolve()
+KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "knowledge"
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "uploads")).resolve()

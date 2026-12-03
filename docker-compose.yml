@@ -17,9 +17,9 @@ services:
       retries: 20
   api:
     build: ./backend
-    # Aplica as migrações pendentes e só depois arranca a API.
+    # Aplica as migrações, carrega o regulamento na base de conhecimento e só depois arranca a API.
     # O --timeout-graceful-shutdown fecha as ligações SSE abertas ao desligar (senão o Docker espera 10 s).
-    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-graceful-shutdown 2"
+    command: sh -c "alembic upgrade head && python -m app.cli ingest-policies && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-graceful-shutdown 2"
     environment:
       # Dentro da rede do Compose, a base de dados chama-se "db" e não "localhost".
       DATABASE_URL: postgresql+psycopg://roomly:roomly_dev@db:5432/roomly
