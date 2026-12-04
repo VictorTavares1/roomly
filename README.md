@@ -6,6 +6,23 @@ Reservas de salas com check-in por QR Code e um assistente de IA que consulta di
 
 O Roomly nasceu como projeto final de curso (PAP, React + API em PHP; a versão original está na tag [`v1-pap`](../../tree/v1-pap)). Esta é a **v2**: o frontend manteve-se e o backend foi reescrito de raiz em Python, para acrescentar um assistente de IA e medir se ele funciona.
 
+<p align="center">
+  <img src="assets/dashboard.png" alt="Dashboard do administrador, com estatísticas, gráfico das salas mais reservadas e atividade recente" width="900">
+</p>
+
+<table>
+  <tr>
+    <td width="68%"><img src="assets/salas.png" alt="Catálogo de salas com tipo, capacidade e ocupação semanal"></td>
+    <td width="32%"><img src="assets/assistente.png" alt="Assistente de IA a responder sobre o prazo de cancelamento e a citar a secção do regulamento"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Catálogo de salas, com a ocupação semanal de cada uma</sub></td>
+    <td align="center"><sub>O assistente responde com base no regulamento e cita a secção</sub></td>
+  </tr>
+</table>
+
+As capturas usam dados de demonstração (utilizadores e reservas inventados).
+
 ---
 
 ## Índice
@@ -26,7 +43,7 @@ O Roomly nasceu como projeto final de curso (PAP, React + API em PHP; a versão 
 
 | Área | O que faz |
 |---|---|
-| **Reservas** | Criar, editar e cancelar reservas; calendário; aviso de conflito de horário. |
+| **Reservas** | Criar, editar e cancelar reservas; aviso de conflito de horário. |
 | **Check-in por QR Code** | Cada sala tem um QR Code. A reserva fica confirmada ao fazer check-in na janela permitida; as reservas pendentes expiram. |
 | **Papéis** | Professor, funcionário e administrador, com permissões diferentes (o administrador gere salas, utilizadores e todas as reservas). |
 | **Reportes de avarias** | Descrição e fotografia opcional; o funcionário marca como resolvido. |
@@ -191,7 +208,8 @@ Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não co
 - O CI não verifica o frontend nem constrói a imagem Docker.
 - Os conjuntos de avaliação são **pequenos e escritos pelo próprio autor**, e o regulamento é fictício e curto: medem regressões e comparam versões, não provam desempenho com utilizadores reais.
 - Só se avaliou **um modelo**, no plano gratuito do Groq; não há medições de latência nem de custo por resposta.
-- O check-in por QR com câmara, o calendário e as definições foram implementados, mas ainda não foram testados no browser com todos os casos.
+- O check-in por QR com câmara e as definições foram implementados, mas ainda não foram testados no browser com todos os casos.
+- A API tem um endpoint de calendário (`/api/reservations/calendar`) e o frontend tem um componente de calendário, mas nenhuma página o usa ainda.
 
 ---
 
