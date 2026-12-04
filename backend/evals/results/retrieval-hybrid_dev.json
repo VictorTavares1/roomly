@@ -1,18 +1,18 @@
 {
-  "suite": "retrieval",
+  "suite": "retrieval-hybrid",
   "split": "dev",
-  "date": "2026-12-03 21:27 UTC",
-  "commit": "607c335+alterações por gravar",
+  "date": "2026-12-03 22:20 UTC",
+  "commit": "3468e92+alterações por gravar",
   "dataset_hash": "50d991f457d2",
   "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
   "metrics": {
     "Casos com resposta no regulamento": 22,
     "hit@1 (secção certa em 1.º)": {
-      "k": 16,
+      "k": 18,
       "n": 22,
-      "pct": 72.7,
-      "ci_low": 51.8,
-      "ci_high": 86.8
+      "pct": 81.8,
+      "ci_low": 61.5,
+      "ci_high": 92.7
     },
     "hit@3 (secção certa nas 3 primeiras)": {
       "k": 20,
@@ -21,9 +21,16 @@
       "ci_low": 72.2,
       "ci_high": 97.5
     },
-    "MRR (média do inverso da posição)": 0.814,
-    "Relevância do 1.º resultado: perguntas com resposta (média)": 0.59,
-    "Relevância do 1.º resultado: perguntas sem resposta (média)": 0.28
+    "hit@4 (o que o assistente recebe)": {
+      "k": 21,
+      "n": 22,
+      "pct": 95.5,
+      "ci_low": 78.2,
+      "ci_high": 99.2
+    },
+    "MRR (média do inverso da posição)": 0.877,
+    "Relevância do 1.º resultado: perguntas com resposta (média)": 0.58,
+    "Relevância do 1.º resultado: perguntas sem resposta (média)": 0.27
   },
   "cases": [
     {
@@ -35,8 +42,8 @@
       ],
       "top3": [
         "Âmbito e natureza do documento",
-        "Regras de bom uso das salas",
-        "Quem pode reservar"
+        "Estados de uma reserva",
+        "Tipos de sala"
       ],
       "top1_relevance": 0.57,
       "rank": 1
@@ -64,12 +71,12 @@
         "Quem pode reservar"
       ],
       "top3": [
-        "Estados de uma reserva",
-        "Reservas que expiram",
-        "Cancelar uma reserva"
+        "Quem pode reservar",
+        "Contas e palavras-passe",
+        "Estados de uma reserva"
       ],
-      "top1_relevance": 0.53,
-      "rank": 4
+      "top1_relevance": 0.42,
+      "rank": 1
     },
     {
       "id": "R06",
@@ -80,8 +87,8 @@
       ],
       "top3": [
         "Como fazer uma reserva",
-        "Contas e palavras-passe",
-        "O assistente de reservas"
+        "O assistente de reservas",
+        "Quem pode reservar"
       ],
       "top1_relevance": 0.42,
       "rank": 1
@@ -95,11 +102,11 @@
       ],
       "top3": [
         "Alterar uma reserva",
-        "Reservas que expiram",
-        "Regras de bom uso das salas"
+        "Check-in com QR Code",
+        "O assistente de reservas"
       ],
       "top1_relevance": 0.39,
-      "rank": null
+      "rank": 5
     },
     {
       "id": "R11",
@@ -110,8 +117,8 @@
       ],
       "top3": [
         "Estados de uma reserva",
-        "Reservas que expiram",
-        "Alterar uma reserva"
+        "Como fazer uma reserva",
+        "Reservas que expiram"
       ],
       "top1_relevance": 0.7,
       "rank": 1
@@ -154,12 +161,12 @@
         "Reservas que expiram"
       ],
       "top3": [
-        "Estados de uma reserva",
         "Alterar uma reserva",
-        "Reservas que expiram"
+        "Estados de uma reserva",
+        "Como fazer uma reserva"
       ],
-      "top1_relevance": 0.58,
-      "rank": 3
+      "top1_relevance": 0.51,
+      "rank": 4
     },
     {
       "id": "R20",
@@ -186,7 +193,7 @@
       "top3": [
         "Cancelar uma reserva",
         "Estados de uma reserva",
-        "Reservas que expiram"
+        "Como fazer uma reserva"
       ],
       "top1_relevance": 0.82,
       "rank": 1
@@ -245,8 +252,8 @@
       ],
       "top3": [
         "Reportar avarias e problemas",
-        "Âmbito e natureza do documento",
-        "Regras de bom uso das salas"
+        "Regras de bom uso das salas",
+        "Tipos de sala"
       ],
       "top1_relevance": 0.6,
       "rank": 1
@@ -260,8 +267,8 @@
       ],
       "top3": [
         "Reportar avarias e problemas",
-        "Tipos de sala",
-        "Âmbito e natureza do documento"
+        "Check-in com QR Code",
+        "Tipos de sala"
       ],
       "top1_relevance": 0.65,
       "rank": 1
@@ -274,12 +281,12 @@
         "Reportar avarias e problemas"
       ],
       "top3": [
-        "Regras de bom uso das salas",
         "Reportar avarias e problemas",
-        "O assistente de reservas"
+        "O assistente de reservas",
+        "Regras de bom uso das salas"
       ],
-      "top1_relevance": 0.62,
-      "rank": 2
+      "top1_relevance": 0.58,
+      "rank": 1
     },
     {
       "id": "R36",
@@ -305,8 +312,8 @@
       ],
       "top3": [
         "Contas e palavras-passe",
-        "Check-in com QR Code",
-        "Reservas que expiram"
+        "Como fazer uma reserva",
+        "Alterar uma reserva"
       ],
       "top1_relevance": 0.58,
       "rank": 1
@@ -334,11 +341,11 @@
         "O assistente de reservas"
       ],
       "top3": [
-        "Estados de uma reserva",
         "Cancelar uma reserva",
+        "Estados de uma reserva",
         "O assistente de reservas"
       ],
-      "top1_relevance": 0.69,
+      "top1_relevance": 0.68,
       "rank": 3
     },
     {
@@ -375,11 +382,11 @@
       "question": "Há estacionamento para os professores?",
       "expected": [],
       "top3": [
+        "Quem pode reservar",
         "O assistente de reservas",
-        "Tipos de sala",
-        "Quem pode reservar"
+        "Tipos de sala"
       ],
-      "top1_relevance": 0.31,
+      "top1_relevance": 0.26,
       "rank": null
     },
     {
@@ -389,8 +396,8 @@
       "expected": [],
       "top3": [
         "Âmbito e natureza do documento",
-        "Estados de uma reserva",
-        "Tipos de sala"
+        "Check-in com QR Code",
+        "Estados de uma reserva"
       ],
       "top1_relevance": 0.09,
       "rank": null

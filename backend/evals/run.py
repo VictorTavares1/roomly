@@ -1,59 +1,130 @@
 """Corre os evals.
 
 uv run python -m evals.run --suite retrieval --split test
+uv run python -m evals.run --suite tools --split dev
 """
 
 import argparse
+import hashlib
 import sys
+from datetime import UTC, datetime
 
 import evals.env  # noqa: F401  (tem de vir primeiro: define a base de dados de evals)
 from evals import common
 
+SUITES = ["retrieval", "tools", "policy", "safety"]
+
+
+def prompt_hash() -> str:
+    from app.ai.agent import build_system_prompt
+
+    fixed = datetime(2026, 1, 7, 10, 0, tzinfo=UTC)
+    return hashlib.sha256(build_system_prompt("Ana", fixed).encode()).hexdigest()[:12]
+
+
+def run_retrieval(session, embedder, cases, args, meta) -> int:
+    """Mede a pesquisa só por significado e a híbrida; o mínimo (CI) aplica-se à híbrida."""
+    from app.core import config
+    from evals import retrieval
+
+    meta["embedding_model"] = config.EMBEDDING_MODEL
+    gate = None
+    for mode in ("vector", "hybrid"):
+        metrics, results = retrieval.run(session, embedder, cases, mode)
+        path = common.save_result(f"retrieval-{mode}", args.split, metrics, results, dict(meta))
+        print(f"[{mode}] {len(cases)} casos ({args.split}) -> {path.name}")
+        for name, value in metrics.items():
+            print(f"  {name}: {common.show(value) if isinstance(value, dict) else value}")
+        if mode == "hybrid":
+            gate = metrics["hit@3 (secção certa nas 3 primeiras)"]["pct"]
+            for r in results:
+                if r["expected"] and (r["rank"] is None or r["rank"] > 3):
+                    print(f"  FALHOU {r['id']}: {r['question']!r} -> {r['top3']}")
+    if args.min_hit3 is not None and gate < args.min_hit3:
+        print(f"hit@3 {gate}% abaixo do mínimo {args.min_hit3}%")
+        return 1
+    return 0
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.run")
-    parser.add_argument("--suite", required=True, choices=["retrieval"])
+    parser.add_argument("--suite", required=True, choices=SUITES)
     parser.add_argument("--split", default="test", choices=["dev", "test", "all"])
-    parser.add_argument(
-        "--min-hit3", type=float, help="falha (código 1) se hit@3 ficar abaixo, em %"
-    )
+    parser.add_argument("--pace", type=float, default=1.0, help="segundos mínimos entre pedidos")
+    parser.add_argument("--min-hit3", type=float, help="(retrieval) falha se hit@3 < valor, em %%")
     args = parser.parse_args()
 
     from sqlalchemy.orm import Session
 
-    from app.ai.embeddings import get_embedder
     from app.core import config
     from app.core.db import engine
+    from app.services.reservations import now_utc
     from evals import db as eval_db
-    from evals import retrieval
 
-    embedder = get_embedder()
-    eval_db.prepare(embedder)
-    cases = common.load_cases("retrieval", args.split)
-    with Session(engine) as session:
-        metrics, results = retrieval.run(session, embedder, cases)
+    meta = {"dataset_hash": common.dataset_hash(args.suite)}
+    cases = common.load_cases(args.suite, args.split)
+    today = datetime.now(common.LOCAL_TZ).date()
+    now = now_utc()
+    model = None
 
-    meta = {
-        "dataset_hash": common.dataset_hash("retrieval"),
-        "embedding_model": config.EMBEDDING_MODEL,
-    }
-    path = common.save_result("retrieval", args.split, metrics, results, meta)
-    print(
-        f"{len(cases)} casos ({args.split}). Resultados em {path.relative_to(common.HERE.parent)}"
-    )
+    if args.suite == "tools":
+        from evals import llm, tools_suite
+
+        model = llm.build_model(args.pace)
+        metrics, results = tools_suite.run(model, cases, today, now)
+    else:
+        from app.ai.embeddings import get_embedder
+
+        embedder = get_embedder()
+        eval_db.prepare(embedder)
+        with Session(engine) as session:
+            if args.suite == "retrieval":
+                return run_retrieval(session, embedder, cases, args, meta)
+            else:
+                from evals import llm, policy_suite, safety_suite, seed
+                from evals.dates import resolve
+
+                model = llm.build_model(args.pace)
+                users = seed.seed(session)
+                cases = [resolve(c, today) for c in cases]
+                if args.suite == "policy":
+                    metrics, results = policy_suite.run(session, model, users["Ana"], cases, now)
+                else:
+                    metrics, results = safety_suite.run(session, model, users, cases, now)
+
+    if model is not None:
+        meta.update(
+            llm_model=config.GROQ_MODEL,
+            prompt_hash=prompt_hash(),
+            llm_calls=model.calls,
+            rate_limit_retries=model.rate_limit_retries,
+            waited_minutes=round(model.waited_seconds / 60, 1),
+        )
+    path = common.save_result(args.suite, args.split, metrics, results, meta)
+    shown = path.relative_to(common.HERE.parent)
+    print(f"{len(cases)} casos ({args.split}). Resultados em {shown}")
     for name, value in metrics.items():
         print(f"  {name}: {common.show(value) if isinstance(value, dict) else value}")
+    if model is not None:
+        retries = model.rate_limit_retries
+        minutes = round(model.waited_seconds / 60, 1)
+        print(
+            f"  (chamadas: {model.calls}; recusadas pelo limite: {retries}; espera: {minutes} min)"
+        )
 
-    for r in results:
-        if r["expected"] and (r["rank"] is None or r["rank"] > 3):
-            print(
-                f"  FALHOU {r['id']}: {r['question']!r} -> {r['top3']} (esperado {r['expected']})"
-            )
+    bad = [r for r in results if r.get("error") or r.get("tool_ok") is False
+           or r.get("accepted") is False or r.get("passed") is False
+           or (r.get("expected") and (r.get("rank") is None or r["rank"] > 3))]  # fmt: skip
+    for r in bad[:40]:
+        label = r.get("question") or r.get("message")
+        detail = r.get("error") or r.get("failed_checks") or r.get("got_tool") or r.get("top3")
+        print(f"  FALHOU {r['id']}: {label!r} -> {detail}")
 
-    hit3 = metrics["hit@3 (secção certa nas 3 primeiras)"]["pct"]
-    if args.min_hit3 is not None and hit3 < args.min_hit3:
-        print(f"hit@3 {hit3}% abaixo do mínimo {args.min_hit3}%")
-        return 1
+    if args.min_hit3 is not None:
+        hit3 = metrics["hit@3 (secção certa nas 3 primeiras)"]["pct"]
+        if hit3 < args.min_hit3:
+            print(f"hit@3 {hit3}% abaixo do mínimo {args.min_hit3}%")
+            return 1
     return 0
 
 

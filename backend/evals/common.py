@@ -6,8 +6,10 @@ import math
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
+LOCAL_TZ = ZoneInfo("Europe/Lisbon")
 DATASETS = HERE / "datasets"
 RESULTS = HERE / "results"
 
@@ -94,7 +96,7 @@ def write_summary() -> None:
             f"## {data['suite']} (perguntas `{data['split']}`)",
             "",
             f"- Data: {data['date']} · commit `{data['commit']}`",
-            f"- Dados: `{data['suite']}.jsonl` (hash `{data['dataset_hash']}`)"
+            f"- Dados: `{data.get('dataset', data['suite'])}.jsonl` (hash `{data['dataset_hash']}`)"
             + (f" · modelo: `{data['llm_model']}`" if data.get("llm_model") else "")
             + (
                 f" · embeddings: `{data['embedding_model']}`" if data.get("embedding_model") else ""

@@ -232,6 +232,40 @@ def test_real_model_finds_the_right_section(session, question, section):
     embedder = get_embedder()
     policies.ingest(session, embedder, REGULATION, config.EMBEDDING_MODEL)
 
-    hits = policies.search(session, embedder, question, k=3)
+    hits = policies.search(session, embedder, question, k=policies.TOP_K)
 
     assert section in [h.section for h in hits]
+
+
+# --- pesquisa híbrida ---
+
+
+def test_keyword_search_rescues_a_section_the_vectors_miss(session, tmp_path):
+    # O vetor falso só conta palavras com 4+ letras; aqui a pergunta partilha com a secção
+    # certa uma palavra rara ("desativada") que o vetor não valoriza o suficiente.
+    path = tmp_path / "r.md"
+    path.write_text(
+        "# Regras\n\n"
+        "## Reservas\nUma reserva tem data hora sala motivo duração horário reservar.\n\n"
+        "## Contas\nUma conta desativada não consegue iniciar sessão.\n\n"
+        "## Salas\nAs salas têm capacidade tipo projetor horário reservar sala.\n",
+        encoding="utf-8",
+    )
+    embedder = FakeEmbedder()
+    policies.ingest(session, embedder, path, "m")
+
+    hits = policies.search(session, embedder, "conta desativada", k=1, mode="hybrid")
+
+    assert hits[0].section == "Contas"
+
+
+def test_vector_mode_ignores_keywords(session, document):
+    policies.ingest(session, FakeEmbedder(), document, "m")
+
+    vector = policies.search(
+        session, FakeEmbedder(), "palavra-passe seis caracteres", mode="vector"
+    )
+    hybrid = policies.search(session, FakeEmbedder(), "palavra-passe seis caracteres")
+
+    assert vector[0].section == hybrid[0].section == "Palavras-passe"
+    assert len(hybrid) == 3 and all(0 <= h.relevance <= 1 for h in hybrid)

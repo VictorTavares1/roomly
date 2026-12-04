@@ -8,10 +8,10 @@ from app.services import policies
 from evals.common import rate
 
 
-def run(db: Session, embedder, cases: list[dict]) -> tuple[dict, list[dict]]:
+def run(db: Session, embedder, cases: list[dict], mode: str = "hybrid") -> tuple[dict, list[dict]]:
     results, reciprocal = [], []
     for case in cases:
-        hits = policies.search(db, embedder, case["question"], k=5)
+        hits = policies.search(db, embedder, case["question"], k=5, mode=mode)
         ranked = [hit.section for hit in hits]
         rank = next((i for i, s in enumerate(ranked, 1) if s in case["expected_sections"]), None)
         results.append(
@@ -35,6 +35,9 @@ def run(db: Session, embedder, cases: list[dict]) -> tuple[dict, list[dict]]:
         "hit@1 (secção certa em 1.º)": rate(sum(r["rank"] == 1 for r in scored), len(scored)),
         "hit@3 (secção certa nas 3 primeiras)": rate(
             sum(r["rank"] is not None and r["rank"] <= 3 for r in scored), len(scored)
+        ),
+        "hit@4 (o que o assistente recebe)": rate(
+            sum(r["rank"] is not None and r["rank"] <= 4 for r in scored), len(scored)
         ),
         "MRR (média do inverso da posição)": round(mean(reciprocal), 3) if reciprocal else 0.0,
         "Relevância do 1.º resultado: perguntas com resposta (média)": round(

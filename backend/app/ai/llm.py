@@ -24,6 +24,7 @@ class ToolCall:
 class LLMReply:
     content: str | None
     tool_calls: list[ToolCall] = field(default_factory=list)
+    tokens: int = 0  # tokens gastos neste pedido (os evals usam-no para respeitar o limite)
 
 
 class LLMUnavailable(Exception):
@@ -32,6 +33,10 @@ class LLMUnavailable(Exception):
 
 class LLMBusy(LLMUnavailable):
     """O Groq está a limitar os pedidos (plano gratuito): vale a pena tentar daqui a pouco."""
+
+    def __init__(self, retry_after: float | None = None) -> None:
+        super().__init__()
+        self.retry_after = retry_after  # segundos que o Groq pediu para esperar
 
 
 class MalformedToolCall(Exception):
@@ -69,7 +74,11 @@ class GroqChatModel:
             raise LLMUnavailable from error
         except groq.RateLimitError as error:
             logger.warning("Groq a limitar os pedidos.")
-            raise LLMBusy from error
+            try:
+                retry_after = float(error.response.headers.get("retry-after", ""))
+            except ValueError:
+                retry_after = None
+            raise LLMBusy(retry_after) from error
         except groq.APIError as error:
             # Só o tipo do erro: a mensagem pode incluir partes do pedido.
             logger.error("Groq indisponível (%s).", type(error).__name__)
@@ -82,4 +91,5 @@ class GroqChatModel:
                 ToolCall(call.id, call.function.name, call.function.arguments)
                 for call in message.tool_calls or []
             ],
+            tokens=response.usage.total_tokens if response.usage else 0,
         )

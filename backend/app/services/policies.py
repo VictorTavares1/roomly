@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import Text, cast, delete, func, select
 from sqlalchemy.orm import Session
 
 from app.ai.embeddings import Embedder
@@ -84,14 +84,71 @@ def ingest(db: Session, embedder: Embedder, path: Path, model_name: str) -> int:
     return len(sections)
 
 
-def search(db: Session, embedder: Embedder, question: str, k: int = 3) -> list[Hit]:
-    """As k secções mais parecidas com a pergunta (distância de cosseno no pgvector)."""
+TOP_K = 4  # secções devolvidas ao assistente (hit@4 medido nos evals)
+RRF_K = 60  # constante habitual da fusão por posição (Reciprocal Rank Fusion)
+# Peso da pesquisa por palavras face ao significado. Escolhido nas perguntas "dev" dos evals
+# (0.5 deu o melhor hit@1 e MRR sem perder hit@3); as perguntas "test" não foram usadas.
+KEYWORD_WEIGHT = 0.5
+CANDIDATES = 20
+
+
+def _vector_ranking(db: Session, embedder: Embedder, question: str) -> list[int]:
     distance = PolicyChunk.embedding.cosine_distance(embedder.embed_query(question))
-    rows = db.execute(
-        select(PolicyChunk, distance.label("distance")).order_by(distance).limit(k)
-    ).all()
+    return list(db.scalars(select(PolicyChunk.id).order_by(distance).limit(CANDIDATES)))
+
+
+def _keyword_ranking(db: Session, question: str) -> list[int]:
+    """Pesquisa por palavras (texto completo do PostgreSQL, em português), com "ou" entre elas."""
+    document = func.to_tsvector("portuguese", PolicyChunk.section + " " + PolicyChunk.content)
+    any_word = func.to_tsquery(
+        "portuguese",
+        func.replace(cast(func.plainto_tsquery("portuguese", question), Text), "&", "|"),
+    )
+    query = (
+        select(PolicyChunk.id)
+        .where(document.op("@@")(any_word))
+        .order_by(func.ts_rank_cd(document, any_word).desc())
+        .limit(CANDIDATES)
+    )
+    return list(db.scalars(query))
+
+
+def search(
+    db: Session,
+    embedder: Embedder,
+    question: str,
+    k: int = 3,
+    mode: str = "hybrid",
+    keyword_weight: float | None = None,
+) -> list[Hit]:
+    """As k secções que melhor respondem à pergunta.
+
+    "vector": só significado (cosseno no pgvector). "hybrid": junta o significado com as
+    palavras exatas, porque cada um falha onde o outro acerta.
+    """
+    ranking = _vector_ranking(db, embedder, question)
+    if mode == "hybrid":
+        weight = KEYWORD_WEIGHT if keyword_weight is None else keyword_weight
+        scores: dict[int, float] = {}
+        for ids, factor in ((ranking, 1.0), (_keyword_ranking(db, question), weight)):
+            for position, chunk_id in enumerate(ids, 1):
+                scores[chunk_id] = scores.get(chunk_id, 0.0) + factor / (RRF_K + position)
+        ranking = sorted(scores, key=scores.__getitem__, reverse=True)
+    chosen = ranking[:k]
+    if not chosen:
+        return []
+
+    query_vector = embedder.embed_query(question)
+    distance = PolicyChunk.embedding.cosine_distance(query_vector)
+    rows = {
+        chunk.id: (chunk, dist)
+        for chunk, dist in db.execute(
+            select(PolicyChunk, distance.label("distance")).where(PolicyChunk.id.in_(chosen))
+        )
+    }
     return [
-        Hit(chunk.title, chunk.section, chunk.content, round(1 - dist, 2)) for chunk, dist in rows
+        Hit(rows[i][0].title, rows[i][0].section, rows[i][0].content, round(1 - rows[i][1], 2))
+        for i in chosen
     ]
 
 
