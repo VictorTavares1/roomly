@@ -12,3 +12,6 @@ backend/uploads/
 backend/models/
 
 backend/evals/.cache/
+
+# Registos do servidor do teste de carga
+backend/bench/results/logs/
