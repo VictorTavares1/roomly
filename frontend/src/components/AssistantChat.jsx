@@ -3,7 +3,7 @@ import { X, Send, Bot, MessageSquare, CalendarCheck, Clock, AlignLeft, QrCode, A
 import { reservationService } from "../services/api";
 import toast from "react-hot-toast";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 
 function getToken() {
     return localStorage.getItem("roomly_token");
