@@ -39,18 +39,19 @@ O Roomly nasceu como projeto final de curso (PAP, React + API em PHP; a versão 
 ## Arquitetura
 
 ```mermaid
-flowchart LR
-    U[Browser<br/>React 19 + Vite + Tailwind] -->|REST + JWT| API
-    U -->|SSE com bilhete de 30 s| API
-    subgraph Docker Compose
-      API[FastAPI<br/>SQLAlchemy 2 + Alembic]
-      DB[(PostgreSQL 16<br/>+ pgvector)]
-      API --> DB
-      DB -->|LISTEN/NOTIFY| API
-    end
-    API -->|tool calling| LLM[Groq<br/>gpt-oss-120b]
-    API -.->|embeddings locais<br/>MiniLM multilingue| DB
+flowchart TB
+    U["Browser<br/>React 19 + Vite + Tailwind"]
+    API["API FastAPI<br/>SQLAlchemy 2 + Alembic<br/>embeddings locais (MiniLM)"]
+    DB[("PostgreSQL 16<br/>+ pgvector")]
+    LLM["Groq<br/>gpt-oss-120b"]
+    U -->|"REST + JWT"| API
+    U -.->|"SSE"| API
+    API -->|"SQL"| DB
+    DB -.->|"LISTEN/NOTIFY"| API
+    API -->|"tool calling"| LLM
 ```
+
+A API e a base de dados correm no Docker Compose; o Groq é um serviço externo. As setas a tracejado são os avisos em tempo real (SSE para o browser, LISTEN/NOTIFY da base de dados para a API).
 
 - **Regras de negócio em `backend/app/services/`**, usadas tanto pelos endpoints como pelo assistente, para que o assistente não consiga fazer nada que a API não permita.
 - **PostgreSQL faz o trabalho pesado:** impede reservas sobrepostas, guarda os embeddings (pgvector), faz pesquisa de texto completo e avisa a API de alterações (LISTEN/NOTIFY).
