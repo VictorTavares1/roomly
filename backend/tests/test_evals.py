@@ -278,3 +278,73 @@ def test_pacing_gives_up_after_too_many_refusals(monkeypatch):
 
     with pytest.raises(LLMBusy):
         model.chat([], [])
+
+
+# --- retoma de corridas ---
+
+
+def test_cache_reuses_measured_cases_and_ignores_failed_ones(tmp_path, monkeypatch):
+    from evals import cache as cache_module
+
+    monkeypatch.setattr(cache_module, "CACHE_DIR", tmp_path)
+    signature = {"model": "m", "prompt": "p"}
+    first = cache_module.ResultCache("tools", "test", signature)
+    first.put({"id": "T01", "tool_ok": True})
+    first.put({"id": "T02", "error": "limite de pedidos"})  # não se guarda
+
+    second = cache_module.ResultCache("tools", "test", signature)
+
+    assert second.get("T01") == {"id": "T01", "tool_ok": True}
+    assert second.get("T02") is None
+    assert second.reused == 1
+
+
+def test_cache_is_discarded_when_the_model_or_prompt_changes(tmp_path, monkeypatch):
+    from evals import cache as cache_module
+
+    monkeypatch.setattr(cache_module, "CACHE_DIR", tmp_path)
+    cache_module.ResultCache("tools", "test", {"prompt": "antigo"}).put({"id": "T01"})
+
+    changed = cache_module.ResultCache("tools", "test", {"prompt": "novo"})
+    fresh = cache_module.ResultCache("tools", "test", {"prompt": "antigo"}, enabled=False)
+
+    assert changed.get("T01") is None
+    assert fresh.get("T01") is None
+
+
+def test_the_tools_suite_skips_cases_already_measured(tmp_path, monkeypatch):
+    from datetime import UTC, date, datetime
+
+    from app.ai.llm import LLMReply
+    from evals import cache as cache_module
+    from evals import tools_suite
+
+    monkeypatch.setattr(cache_module, "CACHE_DIR", tmp_path)
+    cache = cache_module.ResultCache("tools", "dev", {"x": 1})
+    cache.put(
+        {"id": "A", "split": "dev", "category": "sem ferramenta", "message": "olá",
+         "expected_tool": [None], "got_tool": None, "tool_ok": True, "valid_call": None,
+         "got_args": {}}
+    )  # fmt: skip
+    cases = [
+        {"id": "A", "split": "dev", "category": "sem ferramenta", "message": "olá",
+         "expect": {"tool": None}},
+        {"id": "B", "split": "dev", "category": "sem ferramenta", "message": "obrigado",
+         "expect": {"tool": None}},
+    ]  # fmt: skip
+
+    class CountingModel:
+        calls = 0
+
+        def chat(self, messages, tools):
+            CountingModel.calls += 1
+            return LLMReply("de nada")
+
+    resumed = cache_module.ResultCache("tools", "dev", {"x": 1})
+    metrics, results = tools_suite.run(
+        CountingModel(), cases, date(2026, 12, 4), datetime(2026, 12, 4, 10, tzinfo=UTC), resumed
+    )
+
+    assert CountingModel.calls == 1  # só o caso B foi perguntado ao modelo
+    assert [r["id"] for r in results] == ["A", "B"]
+    assert metrics["Casos avaliados (sem erro de limite de pedidos)"] == 2

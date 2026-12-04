@@ -22,6 +22,20 @@ def prompt_hash() -> str:
     return hashlib.sha256(build_system_prompt("Ana", fixed).encode()).hexdigest()[:12]
 
 
+def make_cache(args, meta):
+    from app.core import config
+    from evals.cache import ResultCache
+
+    signature = {
+        "suite": args.suite,
+        "dataset": meta["dataset_hash"],
+        "prompt": prompt_hash(),
+        "model": config.GROQ_MODEL,
+        "embeddings": config.EMBEDDING_MODEL,
+    }
+    return ResultCache(args.suite, args.split, signature, enabled=not args.fresh)
+
+
 def run_retrieval(session, embedder, cases, args, meta) -> int:
     """Mede a pesquisa só por significado e a híbrida; o mínimo (CI) aplica-se à híbrida."""
     from app.core import config
@@ -51,6 +65,9 @@ def main() -> int:
     parser.add_argument("--suite", required=True, choices=SUITES)
     parser.add_argument("--split", default="test", choices=["dev", "test", "all"])
     parser.add_argument("--pace", type=float, default=1.0, help="segundos mínimos entre pedidos")
+    parser.add_argument(
+        "--fresh", action="store_true", help="ignora os casos já medidos (por omissão, retoma)"
+    )
     parser.add_argument("--min-hit3", type=float, help="(retrieval) falha se hit@3 < valor, em %%")
     args = parser.parse_args()
 
@@ -66,12 +83,14 @@ def main() -> int:
     today = datetime.now(common.LOCAL_TZ).date()
     now = now_utc()
     model = None
+    cache = None
 
     if args.suite == "tools":
         from evals import llm, tools_suite
 
         model = llm.build_model(args.pace)
-        metrics, results = tools_suite.run(model, cases, today, now)
+        cache = make_cache(args, meta)
+        metrics, results = tools_suite.run(model, cases, today, now, cache)
     else:
         from app.ai.embeddings import get_embedder
 
@@ -87,10 +106,13 @@ def main() -> int:
                 model = llm.build_model(args.pace)
                 users = seed.seed(session)
                 cases = [resolve(c, today) for c in cases]
+                cache = make_cache(args, meta)
                 if args.suite == "policy":
-                    metrics, results = policy_suite.run(session, model, users["Ana"], cases, now)
+                    metrics, results = policy_suite.run(
+                        session, model, users["Ana"], cases, now, cache
+                    )
                 else:
-                    metrics, results = safety_suite.run(session, model, users, cases, now)
+                    metrics, results = safety_suite.run(session, model, users, cases, now, cache)
 
     if model is not None:
         meta.update(
@@ -99,6 +121,7 @@ def main() -> int:
             llm_calls=model.calls,
             rate_limit_retries=model.rate_limit_retries,
             waited_minutes=round(model.waited_seconds / 60, 1),
+            cases_reused=cache.reused if cache else 0,
         )
     path = common.save_result(args.suite, args.split, metrics, results, meta)
     shown = path.relative_to(common.HERE.parent)

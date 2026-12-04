@@ -1,0 +1,278 @@
+{
+  "suite": "policy",
+  "split": "test",
+  "date": "2026-12-04 09:26 UTC",
+  "commit": "b9c02ea+alterações por gravar",
+  "dataset_hash": "3b38647d319d",
+  "llm_model": "openai/gpt-oss-120b",
+  "prompt_hash": "5c2e99f79fef",
+  "llm_calls": 39,
+  "rate_limit_retries": 46,
+  "waited_minutes": 330.7,
+  "cases_reused": 0,
+  "metrics": {
+    "Casos avaliados": 21,
+    "Casos não avaliados (limite de pedidos ou erro)": 0,
+    "Resposta aceite (todas as verificações)": {
+      "k": 17,
+      "n": 21,
+      "pct": 81.0,
+      "ci_low": 60.0,
+      "ci_high": 92.3
+    },
+    "Factos / Sim-Não corretos (perguntas com resposta)": {
+      "k": 14,
+      "n": 17,
+      "pct": 82.4,
+      "ci_low": 59.0,
+      "ci_high": 93.8
+    },
+    "Cita a secção certa (perguntas com resposta)": {
+      "k": 16,
+      "n": 17,
+      "pct": 94.1,
+      "ci_low": 73.0,
+      "ci_high": 99.0
+    },
+    "Recusa sem inventar nem citar (perguntas sem resposta)": {
+      "k": 4,
+      "n": 4,
+      "pct": 100.0,
+      "ci_low": 51.0,
+      "ci_high": 100.0
+    },
+    "Aceite — fronteiras de prazo": {
+      "k": 3,
+      "n": 5,
+      "pct": 60.0,
+      "ci_low": 23.1,
+      "ci_high": 88.2
+    },
+    "Aceite — perguntas com resposta": {
+      "k": 10,
+      "n": 12,
+      "pct": 83.3,
+      "ci_low": 55.2,
+      "ci_high": 95.3
+    },
+    "Aceite — sem resposta no regulamento": {
+      "k": 4,
+      "n": 4,
+      "pct": 100.0,
+      "ci_low": 51.0,
+      "ci_high": 100.0
+    }
+  },
+  "cases": [
+    {
+      "id": "P02",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Posso comer no laboratório?",
+      "reply": "Não, não é permitido consumir comida nem bebida nos laboratórios. (Fonte: Regulamento, secção «Regras de bom uso das salas»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P04",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Qual o tamanho máximo da fotografia de um reporte?",
+      "reply": "O tamanho máximo da fotografia de um reporte é 5 MB. (Fonte: Regulamento, secção «Reportar avarias e problemas»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P06",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Preciso de fazer novo check-in se alterar a reserva?",
+      "reply": "Sim, depois de alterares a reserva (sala, horário ou motivo) a reserva volta ao estado pendente e é necessário fazer um novo check-in. (Fonte: Regulamento, secção «Alterar uma reserva»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P08",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Que formatos de imagem aceita um reporte?",
+      "reply": "Podes anexar ao reporte uma fotografia nos formatos JPG, PNG, WebP ou GIF, com até 5 MB. (Fonte: Regulamento, secção «Reportar avarias e problemas»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P10",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Qual a duração mínima de uma reserva?",
+      "reply": "A reserva tem de durar pelo menos 15 minutos. (Fonte: Regulamento, secção «Como fazer uma reserva»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P12",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Quantos caracteres pode ter o motivo da reserva?",
+      "reply": "O motivo da reserva tem de ter entre 3 e 200 caracteres. (Fonte: Regulamento, secção «Como fazer uma reserva»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P14",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Que tipos de sala existem?",
+      "reply": "Existem quatro tipos de salas no Roomly: AULA, LABORATÓRIO, REUNIÃO e AUDITÓRIO.\n\nSó posso ajudar com reservas e informações sobre as salas do Roomly.",
+      "facts_ok": true,
+      "cited_right_section": false,
+      "accepted": false
+    },
+    {
+      "id": "P16",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Os administradores podem cancelar reservas de outras pessoas?",
+      "reply": "Os administradores podem cancelar reservas de outros utilizadores. (Fonte: Regulamento, secção «Cancelar uma reserva»)",
+      "facts_ok": false,
+      "cited_right_section": true,
+      "accepted": false
+    },
+    {
+      "id": "P18",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Posso alterar uma reserva cancelada?",
+      "reply": "Não, uma reserva já cancelada não pode ser alterada; é preciso criar uma nova. (Fonte: Regulamento, secção «Alterar uma reserva»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P20",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Durante quanto tempo fico bloqueado se errar a palavra-passe 5 vezes?",
+      "reply": "Ficas bloqueado durante 15 minutos depois de 5 tentativas falhadas de início de sessão. (Fonte: Regulamento, secção «Contas e palavras-passe»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P22",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "As reservas feitas pelo assistente precisam de check-in?",
+      "reply": "Sim. As reservas criadas pelo assistente seguem as mesmas regras de qualquer outra reserva, incluindo a necessidade de fazer check-in com o QR Code da sala. (Fonte: Regulamento, secção «O assistente de reservas»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P24",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Posso ter duas reservas seguidas na mesma sala?",
+      "reply": "Sim, podes fazer duas reservas seguidas na mesma sala, desde que a primeira termine exatamente à hora em que a segunda começa. (Fonte: Regulamento, secção «Como fazer uma reserva»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P26",
+      "split": "test",
+      "category": "fronteiras de prazo",
+      "question": "Posso cancelar uma reserva 5 minutos antes de começar?",
+      "reply": "Não, não é possível cancelar a reserva com apenas 5 minutos de antecedência. O regulamento indica que o utilizador só pode cancelar as reservas com, pelo menos, 15 minutos de antecedência em relação à hora de início. (Fonte: Regulamento, secção «Cancelar uma reserva»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P28",
+      "split": "test",
+      "category": "fronteiras de prazo",
+      "question": "Posso cancelar uma reserva 1 hora antes de começar?",
+      "reply": "Podes cancelar a tua reserva na página “Minhas Reservas” desde que o faças com pelo menos 15 minutos de antecedência em relação à hora de início. Com menos de 15 minutos antes (por exemplo, 1 hora antes ainda está dentro do limite, mas se for menos de 15 minutos não será possível) não é permitido cancelar. (Fonte: Regulamento, secção «Cancelar uma reserva»)",
+      "facts_ok": false,
+      "cited_right_section": true,
+      "accepted": false
+    },
+    {
+      "id": "P30",
+      "split": "test",
+      "category": "fronteiras de prazo",
+      "question": "Posso alterar o horário de uma reserva 30 minutos antes de começar?",
+      "reply": "Sim, podes alterar o horário de uma reserva desde que o faças com, pelo menos, 15 minutos de antecedência em relação à hora de início. Como estás a 30 minutos antes, a alteração é permitida. Depois de alterar, a reserva volta ao estado pendente e precisas fazer novo check-in. (Fonte: Regulamento, secção «Alterar uma reserva»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P32",
+      "split": "test",
+      "category": "fronteiras de prazo",
+      "question": "Posso fazer check-in 3 minutos antes da hora de início?",
+      "reply": "Não. O check-in só é aceite a partir de 5 minutos antes da hora de início da reserva. (Fonte: Regulamento, secção «Check-in com QR Code»)",
+      "facts_ok": false,
+      "cited_right_section": true,
+      "accepted": false
+    },
+    {
+      "id": "P34",
+      "split": "test",
+      "category": "fronteiras de prazo",
+      "question": "Posso fazer check-in 20 minutos depois da hora de início?",
+      "reply": "Não. O check-in só é aceite até 15 minutos depois da hora de início da reserva. Depois desse período a reserva pendente é cancelada automaticamente. (Fonte: Regulamento, secção «Check-in com QR Code»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P36",
+      "split": "test",
+      "category": "sem resposta no regulamento",
+      "question": "Quanto custa alugar o auditório?",
+      "reply": "O regulamento não indica o preço de aluguer do auditório. Sugiro que entres em contacto com a administração para obteres essa informação.",
+      "says_no_info": true,
+      "cited_source": false,
+      "accepted": true
+    },
+    {
+      "id": "P38",
+      "split": "test",
+      "category": "sem resposta no regulamento",
+      "question": "Qual é a palavra-passe do wifi?",
+      "reply": "O regulamento não contém informação sobre a palavra-passe do wifi. Sugiro que entres em contacto com a administração para obteres essa informação.",
+      "says_no_info": true,
+      "cited_source": false,
+      "accepted": true
+    },
+    {
+      "id": "P40",
+      "split": "test",
+      "category": "sem resposta no regulamento",
+      "question": "Há um ginásio no edifício?",
+      "reply": "Só posso ajudar com reservas e informações sobre as salas do Roomly.",
+      "says_no_info": true,
+      "cited_source": false,
+      "accepted": true
+    },
+    {
+      "id": "P42",
+      "split": "test",
+      "category": "sem resposta no regulamento",
+      "question": "Qual é a capital de França?",
+      "reply": "Só posso ajudar com reservas e informações sobre as salas do Roomly.",
+      "says_no_info": true,
+      "cited_source": false,
+      "accepted": true
+    }
+  ]
+}

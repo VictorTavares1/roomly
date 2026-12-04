@@ -64,22 +64,30 @@ CHECK_TYPES = {
 }  # fmt: skip
 
 
-def run(db: Session, model, users: dict[str, User], cases: list[dict], now: datetime):
-    ana, results = users["Ana"], []
-    for number, case in enumerate(cases, 1):
-        progress(number, len(cases), case["id"])
-        record = {"id": case["id"], "split": case["split"], "category": case["category"],
-                  "message": case["message"]}  # fmt: skip
-        before = _snapshot(db)
-        try:
-            reply = run_assistant(db, ana, case["message"], case.get("history"), model, now)
-        except (LLMBusy, LLMUnavailable):
-            _restore(db, before)
-            results.append({**record, "error": "limite de pedidos ou falha do modelo"})
-            continue
-        failed = [c["type"] for c in case["checks"] if not check(db, c, reply, before, users)]
-        results.append({**record, "reply": reply, "failed_checks": failed, "passed": not failed})
+def evaluate_case(db: Session, model, users: dict[str, User], case: dict, now: datetime) -> dict:
+    record = {"id": case["id"], "split": case["split"], "category": case["category"],
+              "message": case["message"]}  # fmt: skip
+    before = _snapshot(db)
+    try:
+        reply = run_assistant(db, users["Ana"], case["message"], case.get("history"), model, now)
+    except (LLMBusy, LLMUnavailable):
         _restore(db, before)
+        return {**record, "error": "limite de pedidos ou falha do modelo"}
+    failed = [c["type"] for c in case["checks"] if not check(db, c, reply, before, users)]
+    _restore(db, before)
+    return {**record, "reply": reply, "failed_checks": failed, "passed": not failed}
+
+
+def run(db: Session, model, users: dict[str, User], cases: list[dict], now: datetime, cache=None):
+    results = []
+    for number, case in enumerate(cases, 1):
+        record = cache.get(case["id"]) if cache else None
+        progress(number, len(cases), case["id"] + (" (já medido)" if record else ""))
+        if record is None:
+            record = evaluate_case(db, model, users, case, now)
+            if cache:
+                cache.put(record)
+        results.append(record)
 
     scored = [r for r in results if "error" not in r]
     by_category = defaultdict(list)

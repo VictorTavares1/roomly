@@ -47,18 +47,26 @@ def evaluate(case: dict, reply: str) -> dict:
     }
 
 
-def run(db: Session, model, user: User, cases: list[dict], now: datetime):
+def evaluate_case(db: Session, model, user: User, case: dict, now: datetime) -> dict:
+    record = {"id": case["id"], "split": case["split"], "category": case["category"],
+              "question": case["question"]}  # fmt: skip
+    try:
+        reply = run_assistant(db, user, case["question"], [], model, now)
+    except (LLMBusy, LLMUnavailable):
+        return {**record, "error": "limite de pedidos ou falha do modelo"}
+    return {**record, "reply": reply, **evaluate(case, reply)}
+
+
+def run(db: Session, model, user: User, cases: list[dict], now: datetime, cache=None):
     results = []
     for number, case in enumerate(cases, 1):
-        progress(number, len(cases), case["id"])
-        record = {"id": case["id"], "split": case["split"], "category": case["category"],
-                  "question": case["question"]}  # fmt: skip
-        try:
-            reply = run_assistant(db, user, case["question"], [], model, now)
-        except (LLMBusy, LLMUnavailable):
-            results.append({**record, "error": "limite de pedidos ou falha do modelo"})
-            continue
-        results.append({**record, "reply": reply, **evaluate(case, reply)})
+        record = cache.get(case["id"]) if cache else None
+        progress(number, len(cases), case["id"] + (" (já medido)" if record else ""))
+        if record is None:
+            record = evaluate_case(db, model, user, case, now)
+            if cache:
+                cache.put(record)
+        results.append(record)
 
     scored = [r for r in results if "error" not in r]
     answerable = [r for r in scored if "facts_ok" in r]

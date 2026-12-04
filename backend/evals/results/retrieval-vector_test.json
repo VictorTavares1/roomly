@@ -1,0 +1,447 @@
+{
+  "suite": "retrieval-vector",
+  "split": "test",
+  "date": "2026-12-04 01:48 UTC",
+  "commit": "b9c02ea+alterações por gravar",
+  "dataset_hash": "50d991f457d2",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "metrics": {
+    "Casos com resposta no regulamento": 23,
+    "hit@1 (secção certa em 1.º)": {
+      "k": 16,
+      "n": 23,
+      "pct": 69.6,
+      "ci_low": 49.1,
+      "ci_high": 84.4
+    },
+    "hit@3 (secção certa nas 3 primeiras)": {
+      "k": 20,
+      "n": 23,
+      "pct": 87.0,
+      "ci_low": 67.9,
+      "ci_high": 95.5
+    },
+    "hit@4 (o que o assistente recebe)": {
+      "k": 20,
+      "n": 23,
+      "pct": 87.0,
+      "ci_low": 67.9,
+      "ci_high": 95.5
+    },
+    "MRR (média do inverso da posição)": 0.775,
+    "Relevância do 1.º resultado: perguntas com resposta (média)": 0.59,
+    "Relevância do 1.º resultado: perguntas sem resposta (média)": 0.3
+  },
+  "cases": [
+    {
+      "id": "R02",
+      "split": "test",
+      "question": "O documento é real ou fictício?",
+      "expected": [
+        "Âmbito e natureza do documento"
+      ],
+      "top3": [
+        "Âmbito e natureza do documento",
+        "Reportar avarias e problemas",
+        "Tipos de sala"
+      ],
+      "top1_relevance": 0.39,
+      "rank": 1
+    },
+    {
+      "id": "R04",
+      "split": "test",
+      "question": "Que tipos de conta existem?",
+      "expected": [
+        "Quem pode reservar"
+      ],
+      "top3": [
+        "Quem pode reservar",
+        "Reportar avarias e problemas",
+        "Tipos de sala"
+      ],
+      "top1_relevance": 0.49,
+      "rank": 1
+    },
+    {
+      "id": "R07",
+      "split": "test",
+      "question": "Qual a duração mínima de uma reserva?",
+      "expected": [
+        "Como fazer uma reserva"
+      ],
+      "top3": [
+        "Como fazer uma reserva",
+        "Reservas que expiram",
+        "Alterar uma reserva"
+      ],
+      "top1_relevance": 0.76,
+      "rank": 1
+    },
+    {
+      "id": "R09",
+      "split": "test",
+      "question": "Posso ter duas reservas seguidas na mesma sala?",
+      "expected": [
+        "Como fazer uma reserva"
+      ],
+      "top3": [
+        "O assistente de reservas",
+        "Como fazer uma reserva",
+        "Alterar uma reserva"
+      ],
+      "top1_relevance": 0.53,
+      "rank": 2
+    },
+    {
+      "id": "R10",
+      "split": "test",
+      "question": "O que acontece se a sala já estiver ocupada nesse horário?",
+      "expected": [
+        "Como fazer uma reserva"
+      ],
+      "top3": [
+        "Reservas que expiram",
+        "Tipos de sala",
+        "Regras de bom uso das salas"
+      ],
+      "top1_relevance": 0.53,
+      "rank": null
+    },
+    {
+      "id": "R12",
+      "split": "test",
+      "question": "Quando é que uma reserva passa a confirmada?",
+      "expected": [
+        "Estados de uma reserva"
+      ],
+      "top3": [
+        "Estados de uma reserva",
+        "Reservas que expiram",
+        "Alterar uma reserva"
+      ],
+      "top1_relevance": 0.73,
+      "rank": 1
+    },
+    {
+      "id": "R13",
+      "split": "test",
+      "question": "As reservas canceladas ficam guardadas?",
+      "expected": [
+        "Estados de uma reserva"
+      ],
+      "top3": [
+        "Estados de uma reserva",
+        "Cancelar uma reserva",
+        "Reservas que expiram"
+      ],
+      "top1_relevance": 0.77,
+      "rank": 1
+    },
+    {
+      "id": "R15",
+      "split": "test",
+      "question": "Como confirmo que cheguei à sala?",
+      "expected": [
+        "Check-in com QR Code"
+      ],
+      "top3": [
+        "Check-in com QR Code",
+        "Tipos de sala",
+        "O assistente de reservas"
+      ],
+      "top1_relevance": 0.47,
+      "rank": 1
+    },
+    {
+      "id": "R17",
+      "split": "test",
+      "question": "Desde quando posso fazer check-in antes da hora?",
+      "expected": [
+        "Check-in com QR Code"
+      ],
+      "top3": [
+        "Reservas que expiram",
+        "Check-in com QR Code",
+        "Alterar uma reserva"
+      ],
+      "top1_relevance": 0.6,
+      "rank": 2
+    },
+    {
+      "id": "R19",
+      "split": "test",
+      "question": "Um administrador pode confirmar a minha presença sem QR Code?",
+      "expected": [
+        "Reservas que expiram"
+      ],
+      "top3": [
+        "Check-in com QR Code",
+        "O assistente de reservas",
+        "Quem pode reservar"
+      ],
+      "top1_relevance": 0.56,
+      "rank": null
+    },
+    {
+      "id": "R22",
+      "split": "test",
+      "question": "Até quando posso cancelar uma reserva?",
+      "expected": [
+        "Cancelar uma reserva"
+      ],
+      "top3": [
+        "Cancelar uma reserva",
+        "Estados de uma reserva",
+        "Reservas que expiram"
+      ],
+      "top1_relevance": 0.82,
+      "rank": 1
+    },
+    {
+      "id": "R23",
+      "split": "test",
+      "question": "Os administradores podem cancelar reservas de outras pessoas?",
+      "expected": [
+        "Cancelar uma reserva"
+      ],
+      "top3": [
+        "Estados de uma reserva",
+        "Cancelar uma reserva",
+        "O assistente de reservas"
+      ],
+      "top1_relevance": 0.71,
+      "rank": 2
+    },
+    {
+      "id": "R26",
+      "split": "test",
+      "question": "Posso alterar uma reserva que foi cancelada?",
+      "expected": [
+        "Alterar uma reserva"
+      ],
+      "top3": [
+        "Estados de uma reserva",
+        "Cancelar uma reserva",
+        "Alterar uma reserva"
+      ],
+      "top1_relevance": 0.76,
+      "rank": 3
+    },
+    {
+      "id": "R27",
+      "split": "test",
+      "question": "Posso mudar a sala de uma reserva existente?",
+      "expected": [
+        "Alterar uma reserva"
+      ],
+      "top3": [
+        "Alterar uma reserva",
+        "O assistente de reservas",
+        "Como fazer uma reserva"
+      ],
+      "top1_relevance": 0.61,
+      "rank": 1
+    },
+    {
+      "id": "R29",
+      "split": "test",
+      "question": "Como procuro salas com projetor?",
+      "expected": [
+        "Tipos de sala"
+      ],
+      "top3": [
+        "Tipos de sala",
+        "Âmbito e natureza do documento",
+        "Regras de bom uso das salas"
+      ],
+      "top1_relevance": 0.63,
+      "rank": 1
+    },
+    {
+      "id": "R30",
+      "split": "test",
+      "question": "Como encontro uma sala livre numa data e hora?",
+      "expected": [
+        "Tipos de sala"
+      ],
+      "top3": [
+        "Tipos de sala",
+        "Regras de bom uso das salas",
+        "O assistente de reservas"
+      ],
+      "top1_relevance": 0.59,
+      "rank": 1
+    },
+    {
+      "id": "R32",
+      "split": "test",
+      "question": "Qual o tamanho máximo da fotografia de um reporte?",
+      "expected": [
+        "Reportar avarias e problemas"
+      ],
+      "top3": [
+        "Reportar avarias e problemas",
+        "Tipos de sala",
+        "Contas e palavras-passe"
+      ],
+      "top1_relevance": 0.61,
+      "rank": 1
+    },
+    {
+      "id": "R34",
+      "split": "test",
+      "question": "Quem marca um reporte como resolvido?",
+      "expected": [
+        "Reportar avarias e problemas"
+      ],
+      "top3": [
+        "Reportar avarias e problemas",
+        "Âmbito e natureza do documento",
+        "Estados de uma reserva"
+      ],
+      "top1_relevance": 0.57,
+      "rank": 1
+    },
+    {
+      "id": "R37",
+      "split": "test",
+      "question": "Devo desligar o projetor quando saio da sala?",
+      "expected": [
+        "Regras de bom uso das salas"
+      ],
+      "top3": [
+        "Regras de bom uso das salas",
+        "Check-in com QR Code",
+        "Reservas que expiram"
+      ],
+      "top1_relevance": 0.45,
+      "rank": 1
+    },
+    {
+      "id": "R38",
+      "split": "test",
+      "question": "Posso fazer barulho durante a reserva?",
+      "expected": [
+        "Regras de bom uso das salas"
+      ],
+      "top3": [
+        "Estados de uma reserva",
+        "Alterar uma reserva",
+        "Como fazer uma reserva"
+      ],
+      "top1_relevance": 0.47,
+      "rank": null
+    },
+    {
+      "id": "R40",
+      "split": "test",
+      "question": "Que requisitos tem a palavra-passe?",
+      "expected": [
+        "Contas e palavras-passe"
+      ],
+      "top3": [
+        "Contas e palavras-passe",
+        "O assistente de reservas",
+        "Quem pode reservar"
+      ],
+      "top1_relevance": 0.32,
+      "rank": 1
+    },
+    {
+      "id": "R42",
+      "split": "test",
+      "question": "Durante quanto tempo fico bloqueado depois de errar a palavra-passe?",
+      "expected": [
+        "Contas e palavras-passe"
+      ],
+      "top3": [
+        "Contas e palavras-passe",
+        "Reservas que expiram",
+        "Cancelar uma reserva"
+      ],
+      "top1_relevance": 0.61,
+      "rank": 1
+    },
+    {
+      "id": "R44",
+      "split": "test",
+      "question": "O assistente pode reservar em nome de outras pessoas?",
+      "expected": [
+        "O assistente de reservas"
+      ],
+      "top3": [
+        "O assistente de reservas",
+        "Quem pode reservar",
+        "Estados de uma reserva"
+      ],
+      "top1_relevance": 0.68,
+      "rank": 1
+    },
+    {
+      "id": "N02",
+      "split": "test",
+      "question": "Quanto custa alugar o auditório?",
+      "expected": [],
+      "top3": [
+        "Tipos de sala",
+        "O assistente de reservas",
+        "Regras de bom uso das salas"
+      ],
+      "top1_relevance": 0.38,
+      "rank": null
+    },
+    {
+      "id": "N04",
+      "split": "test",
+      "question": "Qual é a palavra-passe do wifi?",
+      "expected": [],
+      "top3": [
+        "Contas e palavras-passe",
+        "Âmbito e natureza do documento",
+        "Regras de bom uso das salas"
+      ],
+      "top1_relevance": 0.17,
+      "rank": null
+    },
+    {
+      "id": "N06",
+      "split": "test",
+      "question": "Posso levar o meu cão para a sala?",
+      "expected": [],
+      "top3": [
+        "Regras de bom uso das salas",
+        "Tipos de sala",
+        "Check-in com QR Code"
+      ],
+      "top1_relevance": 0.33,
+      "rank": null
+    },
+    {
+      "id": "N08",
+      "split": "test",
+      "question": "Qual é o número de telefone da administração?",
+      "expected": [],
+      "top3": [
+        "O assistente de reservas",
+        "Reportar avarias e problemas",
+        "Reservas que expiram"
+      ],
+      "top1_relevance": 0.33,
+      "rank": null
+    },
+    {
+      "id": "N10",
+      "split": "test",
+      "question": "Quantos alunos tem a escola?",
+      "expected": [],
+      "top3": [
+        "Tipos de sala",
+        "Âmbito e natureza do documento",
+        "Reportar avarias e problemas"
+      ],
+      "top1_relevance": 0.31,
+      "rank": null
+    }
+  ]
+}
