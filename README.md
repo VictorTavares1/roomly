@@ -50,7 +50,7 @@ As capturas usam dados de demonstração (utilizadores e reservas inventados).
 | **Reportes de avarias** | Descrição e fotografia opcional; o funcionário marca como resolvido. |
 | **Tempo real** | Duas janelas abertas ficam sincronizadas sem recarregar (Server-Sent Events). |
 | **Dashboard** | Estatísticas de utilização e popularidade das salas. |
-| **Assistente de IA** | Chat que consulta salas, cria reservas e responde sobre o regulamento. Ver abaixo. |
+| **Assistente de IA** | Chat que consulta salas, propõe reservas (o utilizador confirma num cartão) e responde sobre o regulamento. Ver abaixo. |
 
 ---
 
