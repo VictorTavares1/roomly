@@ -25,12 +25,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
 
-  // Never cache API calls (any hostname, identified by path)
-  if (
-    url.pathname.includes('/roomly_api/') ||
-    url.hostname === '127.0.0.1' ||
-    url.hostname === 'localhost' && url.pathname.includes('/api/')
-  ) {
+  // Chamadas à API nunca passam pelo service worker (nem o tempo real, /api/events).
+  if (url.pathname.startsWith('/api/') || url.pathname === '/health') {
     return;
   }
 
