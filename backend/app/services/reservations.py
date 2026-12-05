@@ -7,7 +7,7 @@ O utilizador recebido aqui vem sempre do token, nunca do pedido nem do modelo.
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.time import LOCAL_TZ
@@ -20,6 +20,10 @@ MIN_DURATION = timedelta(minutes=15)
 CHANGE_NOTICE = timedelta(minutes=15)  # antecedência para editar ou cancelar
 CHECKIN_BEFORE = timedelta(minutes=5)
 CHECKIN_AFTER = timedelta(minutes=15)
+
+
+# Código SQLSTATE do PostgreSQL para "deadlock detected".
+DEADLOCK_DETECTED = "40P01"
 
 
 class ReservationError(Exception):
@@ -82,6 +86,14 @@ def _commit_or_conflict(db: Session) -> None:
     except IntegrityError as error:
         db.rollback()
         if error.orig.diag.constraint_name == "reservations_no_overlap":
+            raise ReservationError(409, "Sala ocupada neste horário!") from None
+        raise
+    except OperationalError as error:
+        db.rollback()
+        # Duas reservas sobrepostas a entrar exatamente ao mesmo tempo: cada uma espera pela
+        # outra, o PostgreSQL deteta o bloqueio e aborta uma delas. Para quem perdeu, o resultado
+        # é o mesmo de quando a sala já estava ocupada.
+        if getattr(error.orig, "sqlstate", None) == DEADLOCK_DETECTED:
             raise ReservationError(409, "Sala ocupada neste horário!") from None
         raise
 

@@ -2,6 +2,7 @@ import asyncio
 import signal
 from contextlib import asynccontextmanager
 
+import anyio.to_thread
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -19,6 +20,7 @@ from app.api import (
 )
 from app.api.errors import register_error_handlers
 from app.core import config
+from app.core.concurrency import THREADPOOL_SIZE, LimitInFlight
 from app.services import uploads
 from app.services.events import Broker
 
@@ -48,6 +50,7 @@ def close_streams_on_shutdown_signal() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    anyio.to_thread.current_default_thread_limiter().total_tokens = THREADPOOL_SIZE
     broker.start()
     close_streams_on_shutdown_signal()
     yield
@@ -62,6 +65,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
+# Fica à frente do CORS e dos endpoints: os pedidos a mais esperam aqui, antes de entrarem.
+app.add_middleware(LimitInFlight, exclude_prefixes=("/api/events",))
 register_error_handlers(app)
 app.include_router(health.router)
 app.include_router(auth.router)

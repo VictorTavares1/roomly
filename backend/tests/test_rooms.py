@@ -130,7 +130,15 @@ def test_list_shows_rooms_in_use(client, session, headers_for, room, status, exp
 
 @pytest.mark.parametrize(
     ("start", "end", "is_free"),
-    [("10:00", "11:00", False), ("10:30", "10:45", False), ("11:00", "12:00", True)],
+    [
+        ("10:00", "11:00", False),  # exatamente a reserva
+        ("10:30", "10:45", False),  # dentro dela
+        ("09:00", "12:00", False),  # por cima dela
+        ("09:30", "10:30", False),  # apanha só o início
+        ("10:30", "11:30", False),  # apanha só o fim
+        ("09:00", "10:00", True),  # colado antes: o fim exclui-se
+        ("11:00", "12:00", True),  # colado depois
+    ],
 )
 def test_availability_uses_lisbon_time(client, session, headers_for, room, start, end, is_free):
     # Em julho Lisboa está em UTC+1: 09h-10h UTC são 10h-11h em Lisboa.

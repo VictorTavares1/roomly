@@ -9,7 +9,12 @@ DATABASE_URL = os.getenv(
     "postgresql+psycopg://roomly:roomly_dev@localhost:5432/roomly",
 )
 
-engine = create_engine(DATABASE_URL)
+# Os valores por defeito do SQLAlchemy, escritos à vista: o limite de pedidos em simultâneo
+# (app/core/concurrency.py) depende deles.
+POOL_SIZE = 5
+MAX_OVERFLOW = 10
+
+engine = create_engine(DATABASE_URL, pool_size=POOL_SIZE, max_overflow=MAX_OVERFLOW)
 
 
 def get_db() -> Iterator[Session]:

@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, column, func, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, column, func, text
 from sqlalchemy.dialects.postgresql import ExcludeConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,6 +27,12 @@ class Reservation(Base):
             where=text("status <> 'cancelada'"),
             using="gist",
             name="reservations_no_overlap",
+        ),
+        # Só indexa as pendentes (poucas): é o que o expire_pending procura em cada pedido.
+        Index(
+            "ix_reservations_pending_start",
+            "start_time",
+            postgresql_where=text("status = 'pendente'"),
         ),
     )
 

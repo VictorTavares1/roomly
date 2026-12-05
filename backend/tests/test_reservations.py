@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 
 from app.core.security import create_access_token
 from app.core.time import format_local
@@ -9,6 +10,7 @@ from app.models.activity_log import ActivityLog
 from app.models.reservation import Reservation, ReservationStatus
 from app.models.room import Room
 from app.models.user import User, UserRole
+from app.services import reservations as reservations_service
 
 URL = "/api/reservations"
 PENDING, CONFIRMED, CANCELLED = (
@@ -369,3 +371,43 @@ def test_invalid_edits_are_rejected(client, session, ana, rui, room, make_reserv
     session.refresh(reservation)
     assert reservation.start_time == original_start
     assert status_of(session, cancelled) == CANCELLED
+
+
+class FailingSession:
+    """Sessão falsa cujo commit falha, para ver como o serviço traduz o erro."""
+
+    def __init__(self, error):
+        self.error = error
+        self.rolled_back = False
+
+    def commit(self):
+        raise self.error
+
+    def rollback(self):
+        self.rolled_back = True
+
+
+class FakeDriverError(Exception):
+    def __init__(self, sqlstate):
+        self.sqlstate = sqlstate
+
+
+def test_deadlock_between_two_overlapping_bookings_is_a_conflict_not_a_server_error():
+    # Medido no teste de carga: com muitos pedidos para a mesma sala e hora, o PostgreSQL
+    # detetava um bloqueio mútuo e a API respondia 500. A reserva que perde é um 409.
+    session = FailingSession(OperationalError("INSERT ...", {}, FakeDriverError("40P01")))
+
+    with pytest.raises(reservations_service.ReservationError) as raised:
+        reservations_service._commit_or_conflict(session)
+
+    assert raised.value.status_code == 409
+    assert session.rolled_back
+
+
+def test_other_database_errors_are_not_hidden_as_conflicts():
+    session = FailingSession(OperationalError("INSERT ...", {}, FakeDriverError("08006")))
+
+    with pytest.raises(OperationalError):
+        reservations_service._commit_or_conflict(session)
+
+    assert session.rolled_back
