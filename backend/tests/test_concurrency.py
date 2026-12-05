@@ -38,7 +38,7 @@ def test_no_more_than_the_limit_run_at_the_same_time_and_all_are_answered():
 
 def test_streams_do_not_use_up_places():
     inner = SlowApp()
-    app = LimitInFlight(inner, limit=1, exclude_prefixes=("/api/events",))
+    app = LimitInFlight(inner, limit=1, exclude_paths=("/api/events",))
     asyncio.run(fire(app, "/api/events", 5))
     assert inner.most_inside == 5  # ligações SSE ficam abertas muito tempo: o limite não as conta
 
@@ -52,3 +52,20 @@ def test_limit_stays_below_connections_plus_threads():
 def test_engine_uses_the_pool_sizes_the_limit_is_based_on():
     assert engine.pool.size() == POOL_SIZE
     assert engine.pool._max_overflow == MAX_OVERFLOW
+
+
+def test_only_the_stream_itself_is_left_out_of_the_limit():
+    # Com a configuração real da aplicação: o bilhete do SSE é um pedido normal (usa a base de
+    # dados) e conta para o limite; só a ligação SSE, que fica aberta muito tempo, fica de fora.
+    from app.main import app
+
+    [config] = [m for m in app.user_middleware if m.cls is LimitInFlight]
+    ticket_app, stream_app = SlowApp(), SlowApp()
+
+    asyncio.run(
+        fire(LimitInFlight(ticket_app, 1, *config.args, **config.kwargs), "/api/events/ticket", 5)
+    )
+    asyncio.run(fire(LimitInFlight(stream_app, 1, *config.args, **config.kwargs), "/api/events", 5))
+
+    assert ticket_app.most_inside == 1
+    assert stream_app.most_inside == 5

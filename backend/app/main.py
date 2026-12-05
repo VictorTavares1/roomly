@@ -64,7 +64,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 # Fica à frente do CORS e dos endpoints: os pedidos a mais esperam aqui, antes de entrarem.
-app.add_middleware(LimitInFlight, exclude_prefixes=("/api/events",))
+# Só a ligação SSE (que fica aberta minutos) fica de fora; o bilhete que a abre conta.
+app.add_middleware(LimitInFlight, exclude_paths=("/api/events",))
 register_error_handlers(app)
 app.include_router(health.router)
 app.include_router(auth.router)
