@@ -55,8 +55,10 @@ mais 200 numa bateria extra com 10 e 20 pedidos simultâneos.
 - **As listas sem paginação** (utilizadores, reportes, todas as reservas) crescem de forma
   proporcional aos dados: com 50 mil utilizadores, a lista demora cerca de 1 s. Corrigir exige
   alterar a API e o frontend.
-- **O calendário** do mês devolve todas as reservas do mês (5 s a 500 mil reservas, nos dados
-  sintéticos). O frontend atual não o usa.
+- **O calendário** passou a exigir uma janela de datas (no máximo 62 dias, fase 2), mas devolve
+  todas as reservas dessa janela: nos dados sintéticos, um mês tem 250 mil. O frontend não o usa.
+  O cenário "reservas de uma sala" também passou a pedir um só dia (antes, as próximas 50), por
+  isso os números desse cenário não se comparam com os anteriores.
 - **O dashboard** conta as reservas de todo o histórico: melhorou pouco e continua a crescer com os
   dados. Mudar isso é uma decisão de produto.
 - **Um só processo da API**: o teto é de cerca de 200 pedidos por segundo nos pedidos leves.

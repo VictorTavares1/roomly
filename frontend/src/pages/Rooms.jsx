@@ -236,7 +236,13 @@ export default function Rooms() {
         setDetailReservations([]);
         setDetailLoading(true);
         try {
-            const res = await reservationService.getByRoom(sala.id);
+            // Próximos 7 dias: as listas de reservas pedem sempre uma janela de datas.
+            const today = new Date();
+            const inAWeek = new Date();
+            inAWeek.setDate(today.getDate() + 7);
+            const res = await reservationService.getByRoom(
+                sala.id, today.toLocaleDateString("sv-SE"), inAWeek.toLocaleDateString("sv-SE")
+            );
             setDetailReservations(Array.isArray(res) ? res : []);
         } catch {
             setDetailReservations([]);
@@ -626,7 +632,7 @@ export default function Rooms() {
                                     {detailLoading ? (
                                         <p className="text-sm text-gray-400 dark:text-slate-500">A carregar...</p>
                                     ) : detailReservations.length === 0 ? (
-                                        <p className="text-sm text-gray-400 dark:text-slate-500 italic">Sem reservas agendadas.</p>
+                                        <p className="text-sm text-gray-400 dark:text-slate-500 italic">Sem reservas nos próximos 7 dias.</p>
                                     ) : (
                                         <div className="space-y-2">
                                             {detailReservations.map((r) => {
@@ -636,10 +642,11 @@ export default function Rooms() {
                                                 const fmt = (d) => d.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
                                                 const dayFmt = start.toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" });
                                                 return (
-                                                    <div key={r.id} className={`flex items-center gap-3 p-3 rounded-xl border ${isNow ? "border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-900/20" : "border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-slate-700/40"}`}>
+                                                    <div key={r.start_time} className={`flex items-center gap-3 p-3 rounded-xl border ${isNow ? "border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-900/20" : "border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-slate-700/40"}`}>
                                                         <span className={`w-2 h-2 rounded-full shrink-0 ${isNow ? "bg-orange-500" : "bg-blue-500"}`} />
                                                         <div className="flex-1 min-w-0">
-                                                            <p className="text-sm font-semibold text-gray-700 dark:text-slate-200 truncate">{r.user_name}</p>
+                                                            {/* De outras pessoas só vêm o horário e o estado (o servidor decide). */}
+                                                            <p className="text-sm font-semibold text-gray-700 dark:text-slate-200 truncate">{r.user_name ?? "Ocupado"}</p>
                                                             <p className="text-xs text-gray-400 dark:text-slate-500">{dayFmt} · {fmt(start)} – {fmt(end)}</p>
                                                         </div>
                                                         {isNow && <span className="text-xs font-bold text-orange-600 dark:text-orange-400 shrink-0">Agora</span>}

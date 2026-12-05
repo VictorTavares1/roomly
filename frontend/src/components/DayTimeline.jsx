@@ -17,6 +17,13 @@ function pct(minutes) {
     return Math.min(Math.max(((minutes - start) / total) * 100, 0), 100);
 }
 
+// "AAAA-MM-DD" mais n dias. Ao meio-dia, para a mudança de hora não trocar o dia.
+function addDays(date, days) {
+    const day = new Date(`${date}T12:00:00`);
+    day.setDate(day.getDate() + days);
+    return day.toLocaleDateString("sv-SE");
+}
+
 export default function DayTimeline({ roomId, date, startTime, endTime, onConflict }) {
     const [reservations, setReservations] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -24,14 +31,9 @@ export default function DayTimeline({ roomId, date, startTime, endTime, onConfli
     useEffect(() => {
         if (!roomId || !date) { setReservations([]); return; }
         setLoading(true);
-        reservationService.getByRoom(roomId)
-            .then(data => {
-                const dayRes = (data || []).filter(r => {
-                    if (r.status === "cancelada") return false;
-                    return r.start_time?.slice(0, 10) === date;
-                });
-                setReservations(dayRes);
-            })
+        // O servidor já devolve só as reservas desse dia (e nunca as canceladas).
+        reservationService.getByRoom(roomId, date, addDays(date, 1))
+            .then(data => setReservations(Array.isArray(data) ? data : []))
             .catch(() => setReservations([]))
             .finally(() => setLoading(false));
     }, [roomId, date]);

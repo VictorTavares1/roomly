@@ -1,13 +1,13 @@
 import datetime as dt
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession, get_current_user, require_roles
 from app.core.time import local_datetime
-from app.models.reservation import Reservation, ReservationStatus
+from app.models.reservation import Reservation, ReservationStatus, overlapping
 from app.models.room import Room
 from app.models.user import User, UserRole
 from app.schemas.auth import Message
@@ -45,6 +45,18 @@ with_names = (
     .join(User, Reservation.user_id == User.id)
 )
 not_cancelled = Reservation.status != ReservationStatus.cancelada
+
+# As listas de reservas pedem sempre uma janela de datas: nunca o histórico inteiro.
+MAX_WINDOW_DAYS = 62
+
+
+def date_window(start: dt.date, end: dt.date) -> tuple[dt.datetime, dt.datetime]:
+    """A janela [start, end) em hora de Lisboa, com tamanho limitado (o fim é exclusivo)."""
+    if end <= start:
+        raise HTTPException(400, "A data de fim tem de ser depois da data de início.")
+    if (end - start).days > MAX_WINDOW_DAYS:
+        raise HTTPException(400, f"O intervalo máximo é de {MAX_WINDOW_DAYS} dias.")
+    return local_datetime(start, dt.time.min), local_datetime(end, dt.time.min)
 
 
 def fetch(db: DbSession, query) -> list[dict]:
@@ -115,29 +127,29 @@ def all_reservations(db: DbSession, staff: StaffUser) -> list[ReservationAdminVi
 
 @router.get("/calendar")
 def calendar(
-    db: DbSession, user: CurrentUser, start: dt.date | None = None, end: dt.date | None = None
+    db: DbSession, user: CurrentUser, start: dt.date, end: dt.date
 ) -> list[CalendarEvent | ReservationPublic]:
+    window_start, window_end = date_window(start, end)
     service.expire_pending(db)
-    query = with_names.where(not_cancelled)
-    if start:
-        query = query.where(Reservation.end_time > local_datetime(start, dt.time.min))
-    if end:  # o fim é exclusivo: o frontend envia o dia 1 do mês seguinte
-        query = query.where(Reservation.start_time < local_datetime(end, dt.time.min))
+    query = with_names.where(not_cancelled, overlapping(window_start, window_end))
     return as_seen_by(user, fetch(db, query.order_by(Reservation.start_time)), CalendarEvent)
 
 
 @router.get("/by-room")
 def by_room(
-    db: DbSession, user: CurrentUser, room_id: Annotated[int, Query(gt=0)]
+    db: DbSession,
+    user: CurrentUser,
+    room_id: Annotated[int, Query(gt=0)],
+    start: dt.date,
+    end: dt.date,
 ) -> list[RoomReservation | ReservationPublic]:
+    """As reservas atuais e futuras de uma sala, numa janela de datas (filtrada aqui)."""
+    window_start, window_end = date_window(start, end)
     service.expire_pending(db)
-    query = (
-        with_names.where(
-            Reservation.room_id == room_id,
-            not_cancelled,
-            Reservation.end_time >= service.now_utc(),
-        )
-        .order_by(Reservation.start_time)
-        .limit(50)
-    )
+    query = with_names.where(
+        Reservation.room_id == room_id,
+        not_cancelled,
+        Reservation.end_time >= service.now_utc(),
+        overlapping(window_start, window_end),
+    ).order_by(Reservation.start_time)
     return as_seen_by(user, fetch(db, query), RoomReservation)

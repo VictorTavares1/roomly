@@ -171,7 +171,8 @@ Mediram-se antes e depois de três correções, com o mesmo teste:
   sobrepostas e a API respondia 500 em vez de "sala ocupada". Passou a 409.
 
 O que **não** se corrigiu: as listas sem paginação (com 50 mil utilizadores, a lista demora cerca de
-1 s), o calendário do mês e a contagem do dashboard sobre todo o histórico. Medido num só portátil,
+1 s) e a contagem do dashboard sobre todo o histórico. As listas de reservas por sala e do calendário
+passaram a exigir uma janela de datas (no máximo 62 dias). Medido num só portátil,
 com dados sintéticos e uma medição por ponto; método, erros do próprio teste e limitações em
 [`backend/bench/README.md`](backend/bench/README.md).
 

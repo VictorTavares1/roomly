@@ -221,9 +221,50 @@ def test_by_room_shows_only_current_and_future_active_reservations(
     make_reservation(TOMORROW + 120, status=CANCELLED)
     make_reservation(-300, status=CONFIRMED)  # já terminou
 
-    body = client.get(f"{URL}/by-room?room_id={room.id}", headers=headers(ana)).json()
+    params = {"room_id": room.id, **window_params()}
+    body = client.get(f"{URL}/by-room", params=params, headers=headers(ana)).json()
 
     assert [r["id"] for r in body] == [kept.id]
+
+
+# --- janelas de datas (sem listas ilimitadas) ---
+
+
+@pytest.mark.parametrize("endpoint", ["by-room", "calendar"])
+@pytest.mark.parametrize(
+    "window",
+    [
+        {},  # sem datas
+        {"start": "2030-01-10", "end": "2030-01-10"},  # fim igual ao início
+        {"start": "2030-01-01", "end": "2030-03-05"},  # mais de 62 dias
+    ],
+)
+def test_reservation_lists_need_a_bounded_date_window(client, ana, room, endpoint, window):
+    params = {"room_id": room.id, **window} if endpoint == "by-room" else window
+
+    response = client.get(f"{URL}/{endpoint}", params=params, headers=headers(ana))
+
+    assert response.status_code == 400
+
+
+def test_a_busy_room_shows_the_right_reservations_on_a_far_day(client, session, ana, room):
+    # Antes, a lista era cortada nas primeiras 50 e o browser filtrava o dia depois:
+    # num dia distante de uma sala cheia, a linha do tempo aparecia vazia.
+    first_day = datetime.now(UTC).date() + timedelta(days=1)
+    for n in range(60):
+        start = datetime.combine(first_day + timedelta(days=n), datetime.min.time(), UTC)
+        start += timedelta(hours=10)
+        session.add(
+            Reservation(user_id=ana.id, room_id=room.id, start_time=start,
+                        end_time=start + minutes(60), purpose=f"Aula {n}")
+        )  # fmt: skip
+    session.commit()
+    day = first_day + timedelta(days=55)
+    params = {"room_id": room.id, "start": str(day), "end": str(day + timedelta(days=1))}
+
+    body = client.get(f"{URL}/by-room", params=params, headers=headers(ana)).json()
+
+    assert [r["purpose"] for r in body] == ["Aula 55"]
 
 
 # --- quem vê o quê (D1) ---
@@ -253,7 +294,7 @@ def test_only_the_owner_and_staff_see_who_booked_and_why(
         "admin": make_user("chefe", UserRole.admin),
         "outro professor": make_user("rui"),
     }
-    params = {"room_id": room.id} if endpoint == "by-room" else window_params()
+    params = {"room_id": room.id, **window_params()} if endpoint == "by-room" else window_params()
 
     [item] = client.get(f"{URL}/{endpoint}", params=params, headers=headers(users[viewer])).json()
 
@@ -279,7 +320,9 @@ def test_a_private_purpose_never_reaches_another_professor(client, session, ana,
 
     tomorrow = (datetime.now(UTC) + timedelta(days=1)).date()
     seen_by_ana = [
-        client.get(f"{URL}/by-room", params={"room_id": room.id}, headers=headers(ana)).text,
+        client.get(
+            f"{URL}/by-room", params={"room_id": room.id, **window_params()}, headers=headers(ana)
+        ).text,
         client.get(f"{URL}/calendar", params=window_params(), headers=headers(ana)).text,
         client.get(f"{URL}/all", headers=headers(ana)).text,
         client.get(f"{URL}/my", headers=headers(ana)).text,

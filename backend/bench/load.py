@@ -46,7 +46,12 @@ SCENARIOS: dict[str, tuple[str, dict, str]] = {
     ),
     "dashboard": ("/api/reports/dashboard", {}, "admin"),
     "minhas_reservas": ("/api/reservations/my", {}, "user"),
-    "reservas_da_sala": ("/api/reservations/by-room", {"room_id": 1}, "user"),
+    # Desde a fase 2, pede um dia (janela obrigatória); antes devolvia as próximas 50.
+    "reservas_da_sala": (
+        "/api/reservations/by-room",
+        {"room_id": 1, "start": TODAY.isoformat(), "end": (TODAY + timedelta(days=1)).isoformat()},
+        "user",
+    ),
     "todas_as_reservas": ("/api/reservations/all", {}, "admin"),
     "utilizadores": ("/api/users", {}, "admin"),
     "reportes": ("/api/reports", {}, "admin"),

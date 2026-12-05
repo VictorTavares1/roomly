@@ -94,14 +94,13 @@ export const roomService = {
 export const reservationService = {
   getAll: (page = 1) => request(`api/reservations/all?page=${page}`).then(r => r.data ?? r),
   getByDate: (date) => request(`api/reservations/by-date?date=${date}`),
-  getCalendarEvents: (start, end) => {
-    const params = start && end ? `?start=${start}&end=${end}` : "";
-    return request(`api/reservations/calendar${params}`);
-  },
+  // As listas de reservas pedem sempre uma janela de datas [start, end), com o fim exclusivo.
+  getCalendarEvents: (start, end) => request(`api/reservations/calendar?start=${start}&end=${end}`),
   getMyReservations: () => request("api/reservations/my"),
   create: (data) => request("api/reservations", "POST", data),
   update: (data) => request("api/reservations", "PUT", data),
-  getByRoom: (roomId) => request(`api/reservations/by-room?room_id=${roomId}`),
+  getByRoom: (roomId, start, end) =>
+    request(`api/reservations/by-room?room_id=${roomId}&start=${start}&end=${end}`),
   cancel: (id) => request("api/reservations", "DELETE", { id }),
   checkin: (qr_token) => request("api/reservations/checkin", "POST", { qr_token }),
   confirmManual: (id) => request("api/reservations/confirm-manual", "POST", { id }),
