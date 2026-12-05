@@ -247,6 +247,12 @@ Abre `http://localhost:5173`. A API fica em `http://localhost:8000` (documentaç
 
 A primeira construção da imagem da API é demorada e a imagem ocupa ~1,4 GB, porque inclui o modelo de embeddings (para o arranque não depender da internet).
 
+A API corre no contentor com um utilizador sem privilégios (`roomly`) e o Docker verifica-a em `/health` (o `docker compose ps` mostra `healthy`). Se já tinhas corrido uma versão anterior, em que a API corria como root, a pasta das fotografias ainda é do root; corrige-a uma vez (não apaga nada):
+
+```bash
+docker compose run --rm --user root api chown -R roomly:roomly /app/uploads
+```
+
 ---
 
 ## Testes e CI
