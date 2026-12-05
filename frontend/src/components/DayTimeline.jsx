@@ -126,10 +126,10 @@ export default function DayTimeline({ roomId, date, startTime, endTime, onConfli
                         if (width <= 0) return null;
                         return (
                             <div
-                                key={r.id}
+                                key={r.start_time}
                                 className="absolute top-1 bottom-1 rounded-lg bg-red-400/80 dark:bg-red-500/70 flex items-center justify-center overflow-hidden group"
                                 style={{ left: `${left}%`, width: `${width}%` }}
-                                title={`${r.start_time.slice(11,16)} – ${r.end_time.slice(11,16)} · ${r.purpose || "Reservado"}`}
+                                title={`${r.start_time.slice(11,16)} – ${r.end_time.slice(11,16)} · ${r.purpose ?? "Ocupado"}`}
                             >
                                 <span className="text-[10px] text-white font-semibold px-1 truncate hidden group-hover:block">
                                     {r.start_time.slice(11,16)}–{r.end_time.slice(11,16)}
@@ -192,13 +192,13 @@ export default function DayTimeline({ roomId, date, startTime, endTime, onConfli
             ) : (
                 <div className="flex flex-col gap-1.5 mt-1">
                     {reservations.map(r => (
-                        <div key={r.id} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-gray-50 dark:bg-slate-700/40 border border-gray-100 dark:border-slate-700">
+                        <div key={r.start_time} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-gray-50 dark:bg-slate-700/40 border border-gray-100 dark:border-slate-700">
                             <div className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
                             <span className="text-xs font-semibold text-gray-600 dark:text-slate-300 tabular-nums">
                                 {r.start_time.slice(11, 16)} – {r.end_time.slice(11, 16)}
                             </span>
                             <span className="text-xs text-gray-400 dark:text-slate-500 truncate">
-                                {r.purpose || "Reservado"}
+                                {r.purpose ?? "Ocupado"}
                             </span>
                         </div>
                     ))}

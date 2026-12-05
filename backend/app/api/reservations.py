@@ -2,6 +2,7 @@ import datetime as dt
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession, get_current_user, require_roles
@@ -18,9 +19,11 @@ from app.schemas.reservations import (
     ReservationAdminView,
     ReservationData,
     ReservationId,
+    ReservationPublic,
     ReservationUpdate,
     RoomReservation,
 )
+from app.services import access
 from app.services import reservations as service
 
 router = APIRouter(
@@ -46,6 +49,16 @@ not_cancelled = Reservation.status != ReservationStatus.cancelada
 
 def fetch(db: DbSession, query) -> list[dict]:
     return [dict(row) for row in db.execute(query).mappings()]
+
+
+def as_seen_by(viewer: User, rows: list[dict], detailed: type[BaseModel]) -> list[BaseModel]:
+    """Cada reserva no formato que esta pessoa pode ver (a regra está em services/access.py)."""
+    return [
+        detailed(**row)
+        if access.sees_reservation_details(viewer, row["user_id"])
+        else ReservationPublic(**row)
+        for row in rows
+    ]
 
 
 @router.post("", status_code=201)
@@ -102,19 +115,21 @@ def all_reservations(db: DbSession, staff: StaffUser) -> list[ReservationAdminVi
 
 @router.get("/calendar")
 def calendar(
-    db: DbSession, start: dt.date | None = None, end: dt.date | None = None
-) -> list[CalendarEvent]:
+    db: DbSession, user: CurrentUser, start: dt.date | None = None, end: dt.date | None = None
+) -> list[CalendarEvent | ReservationPublic]:
     service.expire_pending(db)
     query = with_names.where(not_cancelled)
     if start:
         query = query.where(Reservation.end_time > local_datetime(start, dt.time.min))
     if end:  # o fim é exclusivo: o frontend envia o dia 1 do mês seguinte
         query = query.where(Reservation.start_time < local_datetime(end, dt.time.min))
-    return fetch(db, query.order_by(Reservation.start_time))
+    return as_seen_by(user, fetch(db, query.order_by(Reservation.start_time)), CalendarEvent)
 
 
 @router.get("/by-room")
-def by_room(db: DbSession, room_id: Annotated[int, Query(gt=0)]) -> list[RoomReservation]:
+def by_room(
+    db: DbSession, user: CurrentUser, room_id: Annotated[int, Query(gt=0)]
+) -> list[RoomReservation | ReservationPublic]:
     service.expire_pending(db)
     query = (
         with_names.where(
@@ -125,4 +140,4 @@ def by_room(db: DbSession, room_id: Annotated[int, Query(gt=0)]) -> list[RoomRes
         .order_by(Reservation.start_time)
         .limit(50)
     )
-    return fetch(db, query)
+    return as_seen_by(user, fetch(db, query), RoomReservation)

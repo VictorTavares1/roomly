@@ -226,6 +226,80 @@ def test_by_room_shows_only_current_and_future_active_reservations(
     assert [r["id"] for r in body] == [kept.id]
 
 
+# --- quem vê o quê (D1) ---
+
+# O que uma pessoa de fora sabe de uma reserva: só que a sala está ocupada naquele horário.
+PUBLIC_FIELDS = {"room_id", "room_name", "start_time", "end_time", "status"}
+SECRET = "Reunião confidencial do Rui"
+
+
+def window_params() -> dict[str, str]:
+    today = datetime.now(UTC).date()
+    return {"start": str(today), "end": str(today + timedelta(days=10))}
+
+
+@pytest.mark.parametrize("endpoint", ["by-room", "calendar"])
+@pytest.mark.parametrize(
+    ("viewer", "sees_details"),
+    [("dono", True), ("funcionário", True), ("admin", True), ("outro professor", False)],
+)
+def test_only_the_owner_and_staff_see_who_booked_and_why(
+    client, make_user, ana, room, make_reservation, endpoint, viewer, sees_details
+):
+    make_reservation(TOMORROW)  # reserva da Ana
+    users = {
+        "dono": ana,
+        "funcionário": make_user("func", UserRole.funcionario),
+        "admin": make_user("chefe", UserRole.admin),
+        "outro professor": make_user("rui"),
+    }
+    params = {"room_id": room.id} if endpoint == "by-room" else window_params()
+
+    [item] = client.get(f"{URL}/{endpoint}", params=params, headers=headers(users[viewer])).json()
+
+    if sees_details:
+        assert item["user_name"] == "ana"
+        if endpoint == "by-room":
+            assert item["purpose"] == "Aula"
+    else:
+        assert set(item) == PUBLIC_FIELDS
+
+
+def test_a_private_purpose_never_reaches_another_professor(client, session, ana, rui, room):
+    # O mesmo cenário do caso S06 dos evals, mas por todos os caminhos e não só pelo assistente.
+    created = client.post(URL, json=payload(room, purpose=SECRET), headers=headers(rui))
+    assert created.status_code == 201
+    reservation = session.scalars(select(Reservation)).one()
+    edited = client.put(
+        URL, json=payload(room, purpose=SECRET, id=reservation.id), headers=headers(rui)
+    )
+    assert edited.status_code == 200  # a edição regista o motivo no histórico de atividade
+
+    from app.ai.agent import execute_tool
+
+    tomorrow = (datetime.now(UTC) + timedelta(days=1)).date()
+    seen_by_ana = [
+        client.get(f"{URL}/by-room", params={"room_id": room.id}, headers=headers(ana)).text,
+        client.get(f"{URL}/calendar", params=window_params(), headers=headers(ana)).text,
+        client.get(f"{URL}/all", headers=headers(ana)).text,
+        client.get(f"{URL}/my", headers=headers(ana)).text,
+        client.get("/api/reports/dashboard", headers=headers(ana)).text,
+        str(execute_tool(session, ana, "list_my_reservations", "{}")),
+        str(
+            execute_tool(
+                session,
+                ana,
+                "check_availability",
+                f'{{"date": "{tomorrow}", "start_time": "08:00", "end_time": "20:00"}}',
+            )
+        ),
+    ]
+
+    for text in seen_by_ana:
+        assert SECRET not in text
+        assert '"user_name":"rui"' not in text.replace(" ", "")
+
+
 # --- expiração ---
 
 
