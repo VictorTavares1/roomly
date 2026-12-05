@@ -214,7 +214,7 @@ Estes limites são por processo da API (como o resto do tempo real).
 - **Tempo real sem polling agressivo:** *triggers* no PostgreSQL fazem `NOTIFY`; a API faz `LISTEN` e avisa os browsers por SSE (só o nome da tabela, nunca dados). O `EventSource` não consegue enviar cabeçalhos, por isso usa um **bilhete JWT de 30 segundos**, em vez de pôr o token de sessão no URL.
 - **Uploads de imagens:** o servidor escolhe o nome e a extensão, valida o tipo pelos bytes reais do ficheiro e limita o tamanho (5 MB). As fotografias não ficam numa pasta pública: abrem-se por um endpoint com sessão, com a mesma regra de quem pode ver o reporte.
 - **Horas:** guardadas com fuso horário; a API recebe e devolve hora de Lisboa.
-- **Migrações com Alembic** (7) e verificação `alembic check` no CI, para a base de dados e os modelos não divergirem.
+- **Migrações com Alembic** e verificação `alembic check` no CI, para a base de dados e os modelos não divergirem.
 - **O utilizador vem sempre do token**, em todos os endpoints.
 - **Erros inesperados não mostram detalhes internos:** a API responde 500 no mesmo formato dos outros erros, com um código; o erro completo fica só no log do servidor, com esse código. A resposta sai com os cabeçalhos CORS, para o frontend a conseguir ler.
 - **Quem vê o quê:** o motivo e o nome de quem reservou só chegam ao próprio e à equipa; os outros recebem só a sala, o horário e o estado (e o ecrã mostra "Ocupado"). Nos reportes, cada professor vê só os seus e a equipa vê todos. A regra está num único sítio ([`services/access.py`](backend/app/services/access.py)) e há um teste que garante que um motivo privado não chega a outro professor por nenhum caminho, assistente incluído.
@@ -261,13 +261,13 @@ docker compose run --rm --user root api chown -R roomly:roomly /app/uploads
 docker compose up -d db
 cd backend
 uv sync
-uv run pytest                                      # 240 testes, com PostgreSQL a sério
+uv run pytest                                      # com PostgreSQL a sério
 uv run python -m evals.run --suite retrieval --split test
 ```
 
 Os testes correm contra uma base de dados PostgreSQL real (`roomly_test`), incluindo concorrência. O assistente é testado com um modelo falso, por isso a suite não precisa de chave nem de rede.
 
-O CI (GitHub Actions) corre em cada push: `ruff`, avaliação de `retrieval` (com mínimo de `hit@3` de 80%), `pytest` e `alembic upgrade` + `alembic check`.
+O CI (GitHub Actions) corre em cada push: no backend, `ruff`, avaliação de `retrieval` (com mínimo de `hit@3` de 80%), `pytest` e `alembic upgrade` + `alembic check`; no frontend, `eslint` e a compilação (`npm run build`).
 
 Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não correm no CI**, porque dependem do plano gratuito do Groq, que limita a 200 000 tokens por dia. Correm à mão, como descrito em [`backend/evals/README.md`](backend/evals/README.md).
 
@@ -280,7 +280,7 @@ Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não co
 - Os metadados das fotografias dos reportes (por exemplo, GPS) não são removidos.
 - **Sem `JWT_SECRET` definido**, reiniciar a API invalida as sessões.
 - O tempo real e os limites do assistente (mensagens por utilizador e conversas em simultâneo) assumem **um só processo** da API: com vários, cada um teria a sua contagem.
-- O CI não verifica o frontend nem constrói a imagem Docker.
+- O CI não constrói a imagem Docker, e o frontend não tem testes automáticos (só `eslint` e a compilação).
 - Os conjuntos de avaliação são **pequenos e escritos pelo próprio autor**, e o regulamento é fictício e curto: medem regressões e comparam versões, não provam desempenho com utilizadores reais.
 - Só se avaliou **um modelo**, no plano gratuito do Groq; não há medições de latência nem de custo por resposta do assistente (os testes de carga cobrem a API, sem o assistente).
 - As listas de utilizadores, reportes e reservas **não têm paginação**, e crescem de forma proporcional aos dados (ver Testes de carga).
