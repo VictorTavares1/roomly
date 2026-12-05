@@ -124,4 +124,5 @@ def ask_assistant(db, user, message: str, history, model, now) -> str:
     from app.ai.agent import run_assistant
 
     actor = Actor(user.id, user.name)
-    return run_assistant(lambda: nullcontext(db), actor, message, history, model, now, math.inf)
+    reply = run_assistant(lambda: nullcontext(db), actor, message, history, model, now, math.inf)
+    return reply.text

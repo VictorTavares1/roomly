@@ -95,13 +95,13 @@ def test_tool_cases_use_real_tools_and_valid_arguments():
         args = case["expect"].get("args", {})
         if args:
             assert (
-                wanted in TOOLS or wanted == "check_availability" or wanted == "create_reservation"
+                wanted in TOOLS or wanted == "check_availability" or wanted == "propose_reservation"
             )
             assert {"date", "start_time", "end_time"} <= set(args) | {
                 "room_id"
             } or "room_id" in args
         if "availability_result" in case:
-            assert case["expect"]["tool"] == "create_reservation"
+            assert case["expect"]["tool"] == "propose_reservation"
             assert {r["room_id"] for r in case["availability_result"]} >= {args["room_id"]}
 
 
@@ -162,7 +162,7 @@ def test_the_tools_suite_scores_a_scripted_model():
         [
             LLMReply(None, [call]),
             LLMReply("Olá!"),
-            LLMReply(None, [ToolCall("2", "create_reservation", "{}")]),
+            LLMReply(None, [ToolCall("2", "propose_reservation", "{}")]),
         ]
     )
 
@@ -173,8 +173,8 @@ def test_the_tools_suite_scores_a_scripted_model():
     assert [r["tool_ok"] for r in results] == [True, True, False]
     assert results[0]["args_ok"] is True
     assert metrics["Ferramenta certa (ou nenhuma, quando devia ser nenhuma)"]["k"] == 2
-    assert metrics["Nunca criou reserva a que faltavam dados"]["k"] == 0
-    assert results[2]["valid_call"] is False  # create_reservation sem argumentos não valida
+    assert metrics["Nunca propôs reserva a que faltavam dados"]["k"] == 0
+    assert results[2]["valid_call"] is False  # propose_reservation sem argumentos não valida
 
 
 def test_the_policy_checks_distinguish_answers_from_refusals():

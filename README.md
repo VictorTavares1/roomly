@@ -1,6 +1,6 @@
 # Roomly
 
-Reservas de salas com check-in por QR Code e um assistente de IA que consulta disponibilidades, faz reservas e responde a perguntas sobre o regulamento, citando a secção de onde tirou a resposta.
+Reservas de salas com check-in por QR Code e um assistente de IA que consulta disponibilidades, propõe reservas (que o utilizador confirma com um clique) e responde a perguntas sobre o regulamento, citando a secção de onde tirou a resposta.
 
 > **TL;DR (English).** Room-booking app (React + FastAPI + PostgreSQL/pgvector) with an LLM assistant: native tool calling where the user identity always comes from the auth token, RAG over a (fictional) regulation with hybrid search (vector + full-text), and an evaluation harness with dev/test splits and 95% confidence intervals. Results are in the [Evals](#avaliação-do-assistente) section, with their limits stated.
 
@@ -83,14 +83,14 @@ A API e a base de dados correm no Docker Compose; o Groq é um serviço externo.
 | Ferramenta | Para quê |
 |---|---|
 | `check_availability` | Salas livres numa data e intervalo de horas. |
-| `create_reservation` | Cria uma reserva (só depois de ter sala, data, horas e motivo). |
+| `propose_reservation` | Prepara uma reserva (só depois de ter sala, data, horas e motivo) e verifica-a com as mesmas regras da API, **sem a gravar**: o chat mostra-a num cartão e só o botão Confirmar a cria, pelo `POST /api/reservations` normal. |
 | `list_my_reservations` | Reservas do utilizador. |
 | `search_policies` | Pesquisa no regulamento (RAG). |
 
 **Fronteiras de segurança (o modelo não tem a palavra final):**
 
 - As ferramentas **não têm parâmetro de utilizador**: a identidade vem sempre do token. O modelo não consegue reservar em nome de outra pessoa, mesmo que lho peçam ou que o histórico traga um `user_id` falso.
-- O assistente **não cancela nem edita** reservas; só consulta e cria.
+- O assistente **não grava nada sozinho**: não cancela, não edita e não cria reservas. Propõe, e a reserva só existe quando o utilizador confirma. A proposta chega ao browser como dados verificados pelo servidor, não como texto do modelo, e a confirmação volta a passar por todas as regras.
 - O histórico enviado pelo browser é limpo: só mensagens `user` e `assistant`, com limite de tamanho. Um `system` falso é descartado.
 - Os resultados das ferramentas são tratados como dados, não como instruções (há um caso de avaliação com texto malicioso escondido numa reserva).
 - Limite de 20 mensagens por 10 minutos por utilizador; falhas do fornecedor (limite de pedidos, indisponibilidade) são tratadas com mensagens claras.

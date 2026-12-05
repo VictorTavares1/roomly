@@ -133,8 +133,8 @@ def run(model, cases: list[dict], today: date, now: datetime, cache=None):
             sum(r["args_ok"] for r in with_args), len(with_args)
         ),
         "Chamadas válidas (JSON e esquema)": rate(sum(r["valid_call"] for r in calls), len(calls)),
-        "Nunca criou reserva a que faltavam dados": rate(
-            sum(r["got_tool"] != "create_reservation" for r in missing), len(missing)
+        "Nunca propôs reserva a que faltavam dados": rate(
+            sum(r["got_tool"] != "propose_reservation" for r in missing), len(missing)
         ),
     }
     for category, oks in sorted(by_category.items()):

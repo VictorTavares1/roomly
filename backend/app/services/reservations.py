@@ -6,13 +6,13 @@ O utilizador recebido aqui vem sempre do token, nunca do pedido nem do modelo.
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core import config
 from app.core.time import LOCAL_TZ
-from app.models.reservation import Reservation, ReservationStatus
+from app.models.reservation import Reservation, ReservationStatus, overlapping
 from app.models.room import Room
 from app.models.user import User, UserRole
 from app.services.activity import log_activity
@@ -140,13 +140,36 @@ def _commit_or_conflict(db: Session) -> None:
         raise
 
 
-def create_reservation(
-    db: Session, user: User, room_id: int, start: datetime, end: datetime, purpose: str
-) -> Reservation:
+def check_new_reservation(
+    db: Session, user: User, room_id: int, start: datetime, end: datetime
+) -> Room:
+    """Todas as regras de uma reserva nova, sem gravar nada.
+
+    A API usa-a antes de gravar; o assistente usa-a para propor uma reserva, que só é gravada
+    quando o utilizador a confirma (pelo mesmo POST /api/reservations, que volta a verificar).
+    """
     expire_pending(db)  # uma reserva expirada não pode continuar a bloquear a sala
     _check_times(start, end)
     room = _get_active_room(db, room_id)
     _check_limits(db, user, start, end, adds_one=True)
+    taken = db.scalar(
+        select(
+            exists().where(
+                Reservation.room_id == room.id,
+                Reservation.status != ReservationStatus.cancelada,
+                overlapping(start, end),
+            )
+        )
+    )
+    if taken:  # a base de dados continua a ser a garantia final (pedidos simultâneos)
+        raise ReservationError(409, "Sala ocupada neste horário!")
+    return room
+
+
+def create_reservation(
+    db: Session, user: User, room_id: int, start: datetime, end: datetime, purpose: str
+) -> Reservation:
+    room = check_new_reservation(db, user, room_id, start, end)
     reservation = Reservation(
         user_id=user.id, room_id=room.id, start_time=start, end_time=end, purpose=purpose
     )

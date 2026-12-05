@@ -97,4 +97,7 @@ def chat(
         return failure(503, "O assistente está indisponível. Tenta novamente daqui a pouco.")
     finally:
         slots.release()
-    return {"type": "message", "message": reply}
+    body = {"type": "message", "message": reply.text}
+    if reply.proposal:  # o chat mostra-a num cartão; Confirmar chama o POST /api/reservations
+        body["proposal"] = reply.proposal
+    return body
