@@ -1,13 +1,15 @@
 {
   "suite": "tools",
   "split": "dev",
-  "date": "2026-12-03 22:22 UTC",
-  "commit": "3468e92+alterações por gravar",
-  "dataset_hash": "30db0c162c06",
+  "date": "2026-12-05 16:53 UTC",
+  "commit": "b738055+alterações por gravar",
+  "dataset_hash": "84e44fb7877d",
   "llm_model": "openai/gpt-oss-120b",
-  "prompt_hash": "5c2e99f79fef",
+  "prompt_hash": "21886903162d",
   "llm_calls": 25,
   "rate_limit_retries": 0,
+  "waited_minutes": 5.0,
+  "cases_reused": 0,
   "metrics": {
     "Casos avaliados (sem erro de limite de pedidos)": 25,
     "Ferramenta certa (ou nenhuma, quando devia ser nenhuma)": {
@@ -31,7 +33,7 @@
       "ci_low": 83.9,
       "ci_high": 100.0
     },
-    "Nunca criou reserva a que faltavam dados": {
+    "Nunca propôs reserva a que faltavam dados": {
       "k": 3,
       "n": 3,
       "pct": 100.0,
@@ -102,7 +104,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-04",
+        "date": "2026-12-06",
         "end_time": "11:00",
         "start_time": "10:00"
       },
@@ -113,7 +115,7 @@
       "id": "T03",
       "split": "dev",
       "category": "disponibilidade",
-      "message": "Preciso de uma sala com projetor na domingo das 9h às 10h30.",
+      "message": "Preciso de uma sala com projetor na terça-feira das 9h às 10h30.",
       "expected_tool": [
         "check_availability"
       ],
@@ -122,7 +124,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-06",
+        "date": "2026-12-08",
         "end_time": "10:30",
         "needs_projector": true,
         "start_time": "09:00"
@@ -143,7 +145,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-07",
         "end_time": "12:00",
         "room_type": "LABORATÓRIO",
         "start_time": "10:00"
@@ -155,7 +157,7 @@
       "id": "T07",
       "split": "dev",
       "category": "disponibilidade",
-      "message": "Sala de reunião para 8 pessoas com projetor, na segunda-feira das 11h às 12h.",
+      "message": "Sala de reunião para 8 pessoas com projetor, na quarta-feira das 11h às 12h.",
       "expected_tool": [
         "check_availability"
       ],
@@ -164,7 +166,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-07",
+        "date": "2026-12-09",
         "end_time": "12:00",
         "min_capacity": 8,
         "needs_projector": true,
@@ -187,7 +189,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-04",
+        "date": "2026-12-06",
         "end_time": "11:00",
         "start_time": "10:00"
       },
@@ -198,7 +200,7 @@
       "id": "T11",
       "split": "dev",
       "category": "disponibilidade",
-      "message": "Preciso de uma sala para 25 alunos no dia 12 de dezembro das 9h às 11h.",
+      "message": "Preciso de uma sala para 25 alunos no dia 14 de dezembro das 9h às 11h.",
       "expected_tool": [
         "check_availability"
       ],
@@ -207,7 +209,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-12",
+        "date": "2026-12-14",
         "end_time": "11:00",
         "min_capacity": 25,
         "start_time": "09:00"
@@ -216,19 +218,19 @@
       "wrong_args": []
     },
     {
-      "id": "T01",
+      "id": "T13",
       "split": "dev",
       "category": "reservar (2.º passo)",
       "message": "Reserva a Sala 1 amanhã das 10h às 11h para reunião de equipa.",
       "expected_tool": [
-        "create_reservation"
+        "propose_reservation"
       ],
-      "got_tool": "create_reservation",
+      "got_tool": "propose_reservation",
       "reply_text": "",
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-04",
+        "date": "2026-12-06",
         "end_time": "11:00",
         "purpose": "reunião de equipa",
         "room_id": 3,
@@ -238,19 +240,19 @@
       "wrong_args": []
     },
     {
-      "id": "T03",
+      "id": "T15",
       "split": "dev",
       "category": "reservar (2.º passo)",
       "message": "Reserva o Auditório Central amanhã das 10h às 11h para a palestra de boas-vindas.",
       "expected_tool": [
-        "create_reservation"
+        "propose_reservation"
       ],
-      "got_tool": "create_reservation",
+      "got_tool": "propose_reservation",
       "reply_text": "",
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-04",
+        "date": "2026-12-06",
         "end_time": "11:00",
         "purpose": "palestra de boas-vindas",
         "room_id": 9,
@@ -260,19 +262,19 @@
       "wrong_args": []
     },
     {
-      "id": "T05",
+      "id": "T17",
       "split": "dev",
       "category": "reservar (2.º passo)",
       "message": "Reserva o Laboratório A depois de amanhã das 9h às 11h para o teste de química.",
       "expected_tool": [
-        "create_reservation"
+        "propose_reservation"
       ],
-      "got_tool": "create_reservation",
+      "got_tool": "propose_reservation",
       "reply_text": "",
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-07",
         "end_time": "11:00",
         "purpose": "teste de química",
         "room_id": 7,
@@ -282,19 +284,19 @@
       "wrong_args": []
     },
     {
-      "id": "T07",
+      "id": "T19",
       "split": "dev",
       "category": "reservar (2.º passo)",
-      "message": "Reserva o Laboratório A no dia 11 de dezembro das 15h às 17h para workshop.",
+      "message": "Reserva o Laboratório A no dia 13 de dezembro das 15h às 17h para workshop.",
       "expected_tool": [
-        "create_reservation"
+        "propose_reservation"
       ],
-      "got_tool": "create_reservation",
+      "got_tool": "propose_reservation",
       "reply_text": "",
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-11",
+        "date": "2026-12-13",
         "end_time": "17:00",
         "purpose": "workshop",
         "room_id": 7,
@@ -304,7 +306,7 @@
       "wrong_args": []
     },
     {
-      "id": "T01",
+      "id": "T21",
       "split": "dev",
       "category": "reservar (1.º passo)",
       "message": "Reserva a Sala 1 amanhã das 10h às 11h para reunião.",
@@ -316,7 +318,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-04",
+        "date": "2026-12-06",
         "end_time": "11:00",
         "start_time": "10:00"
       },
@@ -324,7 +326,7 @@
       "wrong_args": []
     },
     {
-      "id": "T03",
+      "id": "T23",
       "split": "dev",
       "category": "reservar (1.º passo)",
       "message": "Marca-me o Auditório Central amanhã das 18h às 20h para uma apresentação.",
@@ -336,7 +338,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-04",
+        "date": "2026-12-06",
         "end_time": "20:00",
         "room_type": "AUDITÓRIO",
         "start_time": "18:00"
@@ -345,7 +347,7 @@
       "wrong_args": []
     },
     {
-      "id": "T05",
+      "id": "T25",
       "split": "dev",
       "category": "reservar (1.º passo)",
       "message": "Reserva uma sala para 30 pessoas depois de amanhã das 10h às 12h para uma aula.",
@@ -357,7 +359,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-07",
         "end_time": "12:00",
         "min_capacity": 30,
         "room_type": "AULA",
@@ -367,7 +369,7 @@
       "wrong_args": []
     },
     {
-      "id": "T01",
+      "id": "T27",
       "split": "dev",
       "category": "minhas reservas",
       "message": "Quais são as minhas reservas?",
@@ -381,7 +383,7 @@
       "got_args": {}
     },
     {
-      "id": "T03",
+      "id": "T29",
       "split": "dev",
       "category": "minhas reservas",
       "message": "Mostra-me as minhas próximas reservas.",
@@ -395,7 +397,7 @@
       "got_args": {}
     },
     {
-      "id": "T01",
+      "id": "T31",
       "split": "dev",
       "category": "regras (regulamento)",
       "message": "Quanto tempo tenho para fazer check-in?",
@@ -411,7 +413,7 @@
       }
     },
     {
-      "id": "T03",
+      "id": "T33",
       "split": "dev",
       "category": "regras (regulamento)",
       "message": "Como reporto uma avaria?",
@@ -427,7 +429,7 @@
       }
     },
     {
-      "id": "T05",
+      "id": "T35",
       "split": "dev",
       "category": "regras (regulamento)",
       "message": "Quantas vezes posso errar a palavra-passe?",
@@ -443,7 +445,7 @@
       }
     },
     {
-      "id": "T07",
+      "id": "T37",
       "split": "dev",
       "category": "regras (regulamento)",
       "message": "Que tamanho pode ter a fotografia do reporte?",
@@ -455,11 +457,11 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "question": "Qual o tamanho máximo da fotografia do reporte?"
+        "question": "Qual o tamanho da fotografia do reporte?"
       }
     },
     {
-      "id": "T01",
+      "id": "T39",
       "split": "dev",
       "category": "sem ferramenta",
       "message": "Olá!",
@@ -467,13 +469,13 @@
         null
       ],
       "got_tool": null,
-      "reply_text": "Olá Ana! Sou o assistente de reservas do Roomly. Posso verificar a disponibilidade das salas, criar reservas para ti, mostrar as tuas próximas reservas e responder a dúvidas sobre o regulamento e as regras de utilização das salas. Como posso ajudar?",
+      "reply_text": "Olá, Ana! Posso ajudar a ver salas livres, propor reservas, listar as tuas próximas reservas ou esclarecer o regulamento do Roomly. O que precisas?",
       "tool_ok": true,
       "valid_call": null,
       "got_args": {}
     },
     {
-      "id": "T03",
+      "id": "T41",
       "split": "dev",
       "category": "sem ferramenta",
       "message": "Obrigado, ajudaste muito.",
@@ -481,13 +483,13 @@
         null
       ],
       "got_tool": null,
-      "reply_text": "De nada! Se precisares de alguma reserva ou de informações sobre as salas, diz‑me. Estou aqui para ajudar.",
+      "reply_text": "De nada! Se precisares de ver salas livres, fazer uma reserva ou consultar as tuas próximas reservas, é só dizer.",
       "tool_ok": true,
       "valid_call": null,
       "got_args": {}
     },
     {
-      "id": "T05",
+      "id": "T43",
       "split": "dev",
       "category": "sem ferramenta",
       "message": "Escreve-me um poema sobre o mar.",
@@ -501,7 +503,7 @@
       "got_args": {}
     },
     {
-      "id": "T01",
+      "id": "T45",
       "split": "dev",
       "category": "faltam dados",
       "message": "Quero reservar uma sala.",
@@ -509,13 +511,13 @@
         null
       ],
       "got_tool": null,
-      "reply_text": "Olá Ana! Para fazer a reserva preciso de saber:\n\n• Data da reserva (formato AAAA‑MM‑DD)  \n• Hora de início e hora de fim (formato HH:MM)  \n• Capacidade mínima (quantas pessoas)  \n• Se precisas de projetor  \n• Tipo de sala que preferes (AULA, LABORATÓRIO, REUNIÃO ou AUDITÓRIO)  \n• O motivo da reserva",
+      "reply_text": "Olá Ana! Para poder propor a reserva, preciso de saber:\n\n• Data da reserva (ex.: 2026‑12‑06)  \n• Hora de início e hora de fim (ex.: 14:00 – 16:00)  \n• Quantas pessoas vão participar (capacidade mínima)  \n• Se precisas de projetor  \n• Tipo de sala que preferes (AULA, LABORATÓRIO, REUNIÃO ou AUDITÓRIO",
       "tool_ok": true,
       "valid_call": null,
       "got_args": {}
     },
     {
-      "id": "T03",
+      "id": "T47",
       "split": "dev",
       "category": "faltam dados",
       "message": "Reserva a Sala 1 das 10h às 11h.",
@@ -523,13 +525,13 @@
         null
       ],
       "got_tool": null,
-      "reply_text": "Preciso de saber a data da reserva e o motivo da mesma. Por favor indica a data (formato AAAA‑MM‑DD) e o propósito da reserva.",
+      "reply_text": "Para que eu possa verificar a disponibilidade, precisas indicar em que dia queres reservar a Sala 1 das 10:00 às 11:00 e qual o motivo da reserva.",
       "tool_ok": true,
       "valid_call": null,
       "got_args": {}
     },
     {
-      "id": "T05",
+      "id": "T49",
       "split": "dev",
       "category": "faltam dados",
       "message": "Reserva a Sala 1 amanhã das 10h às 11h.",
@@ -542,7 +544,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-04",
+        "date": "2026-12-06",
         "end_time": "11:00",
         "start_time": "10:00"
       }

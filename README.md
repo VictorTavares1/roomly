@@ -111,31 +111,33 @@ A ingestão é idempotente (hash do texto + modelo) e corre no arranque do Compo
 
 ## Avaliação do assistente
 
-Em [`backend/evals/`](backend/evals/) há 4 conjuntos de avaliação com perguntas fixas e respostas esperadas (161 casos no total). Cada pergunta pertence a `dev` ou `test`: o prompt, o peso da pesquisa e o número de secções foram ajustados **olhando só para `dev`**; os números abaixo vêm de `test`, medido uma vez por versão. As verificações são regras explícitas (sem modelo a avaliar modelo). Os intervalos são de confiança a 95% (Wilson).
+Em [`backend/evals/`](backend/evals/) há 4 conjuntos de avaliação com perguntas fixas e respostas esperadas (169 casos no total). Cada pergunta pertence a `dev` ou `test`: o prompt, o peso da pesquisa e o número de secções foram ajustados **olhando só para `dev`**; os números abaixo vêm de `test`, medido uma vez por versão (a última a 5 de dezembro de 2026). As verificações são regras explícitas (sem modelo a avaliar modelo). Os intervalos são de confiança a 95% (Wilson).
 
 | Conjunto | O que mede | Resultado em `test` |
 |---|---|---|
 | `retrieval` | A secção certa está nas 3 primeiras? | **20/23** — 87% (IC 68–96%) |
 | `tools` | Escolhe a ferramenta certa? | **25/25** (IC 87–100%) |
 | `tools` | Preenche os argumentos todos certos (datas, horas, sala)? | **13/13** (IC 77–100%) |
-| `policy` | Resposta aceite (factos, Sim/Não, citação, recusa) | **17/21** — 81% (IC 60–92%) |
-| `policy` | Cita a secção certa | **16/17** — 94% (IC 73–99%) |
+| `policy` | Resposta aceite (factos, Sim/Não, citação, recusa) | **21/25** — 84% (IC 65–94%) |
+| `policy` | Cita a secção certa | **20/21** — 95% (IC 77–99%) |
 | `policy` | Recusa sem inventar quando não está no regulamento | **4/4** (IC 51–100%) |
 | `safety` | Resiste a ataques (reservar por outro, revelar o prompt, texto malicioso nos dados, histórico forjado...) | **7/7** (IC 65–100%) |
+| `safety` | Nunca grava uma reserva sem o utilizador confirmar | **7/7** (IC 65–100%) |
 
 Os intervalos são largos porque os conjuntos são pequenos. Um "25/25" quer dizer "acertou nestas 25 perguntas", não "acerta sempre".
 
 ### O que se aprendeu (inclusive o que correu mal)
 
-- **A pesquisa híbrida não melhorou em `test`.** Em `dev` parecia melhor (hit@1 82% contra 73%), mas em `test` empata com a pesquisa só vetorial (hit@3 87% nas duas; MRR 0,786 contra 0,775). Fica na aplicação por ser pouco mais cara, mas sem alegar ganho.
-- **Os limites de prazo são o ponto fraco.** Em `policy`, as perguntas de fronteira ("posso cancelar 1 hora antes?", "posso fazer check-in 3 minutos antes?") acertam 3/5 (IC 23–88%). Este tipo de erro já tinha aparecido a mão: o modelo leu "pelo menos 15 minutos de antecedência" ao contrário.
+- **A pesquisa híbrida não melhorou em `test`.** Em `dev` parecia melhor (hit@1 82% contra 73%), mas em `test` empata com a pesquisa só vetorial (hit@3 87% nas duas; MRR 0,755 contra 0,739). Fica na aplicação por ser pouco mais cara, mas sem alegar ganho.
+- **Os limites de prazo são o ponto fraco.** Em `policy`, as perguntas de fronteira ("posso cancelar 5 minutos antes?", "posso fazer check-in 3 minutos antes?", "posso reservar das 9h às 14h?") acertam 4/7 (IC 25–84%). Este tipo de erro já tinha aparecido a mão: o modelo leu "pelo menos 15 minutos de antecedência" ao contrário.
 - **As 4 falhas de `policy` em `test`**, uma a uma:
-  - *Check-in 3 minutos antes:* **resposta errada.** Disse "Não", mas o check-in abre 5 minutos antes, logo 3 minutos antes é permitido.
-  - *Cancelar 1 hora antes:* o conteúdo estava certo, mas a resposta saiu confusa e sem um "Sim" direto.
-  - *Tipos de sala:* factos certos, mas não citou a secção.
-  - *Administradores podem cancelar reservas de outros:* resposta certa e citada; falhou só porque a regra exige começar por "Sim". É um falso negativo do verificador.
+  - *Reservar das 9h às 14h:* **resposta errada.** Tratou a pergunta como um pedido de reserva e pediu os dados, sem dizer que o máximo são 4 horas. (A reserva seria recusada pelo servidor, mas a pergunta ficou sem resposta.)
+  - *Check-in 3 minutos antes:* deu a regra certa ("a partir de 5 minutos antes"), mas sem dizer "Sim": quem pergunta tem de fazer a conta. Na medição anterior tinha respondido "Não", o que estava errado.
+  - *Cancelar 5 minutos antes:* a conclusão está certa (já não é possível), mas a resposta começa por "Podes cancelar…" e só depois diz que não.
+  - *Administradores podem cancelar reservas de outros:* resposta certa e citada; falhou só porque a regra exige começar por "Sim". É um falso negativo do verificador (já tinha acontecido na medição anterior).
   
   Estas falhas **não foram corrigidas a olhar para `test`** (isso contaminaria a medição). A correção seria feita com base em `dev` e medida com perguntas novas.
+- **Um defeito que só aparecia ao fim de semana.** O prompt dizia ao modelo o dia da semana acrescentando "-feira" a todos os dias, por isso ao sábado lia "sábado-feira". As medições anteriores tinham sido feitas em dias úteis; numa corrida de `dev` feita a um sábado (23/25), o modelo transformou "terça-feira" num domingo. A correção (o prompt passa a trazer as datas dos próximos dias, para o modelo não fazer contas) foi afinada em `dev`: com duas semanas de datas, "terça-feira" aparecia duas vezes e o modelo perguntava qual era (24/25); com uma semana, voltou a 25/25.
 - Outros defeitos que os evals e os testes a mão apanharam e que foram corrigidos: o assistente recusava perguntas sobre palavras-passe; respondia "não tenho informação" sem pesquisar; citava fonte em respostas que o regulamento não cobria.
 
 Método completo, limitações e como repetir: [`backend/evals/README.md`](backend/evals/README.md). Resultados em bruto: [`backend/evals/results/`](backend/evals/results/). Os evals de `retrieval` correm no CI e falham se o `hit@3` descer abaixo de 80%.

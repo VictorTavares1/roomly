@@ -1,38 +1,38 @@
 {
   "suite": "policy",
   "split": "test",
-  "date": "2026-12-04 09:26 UTC",
-  "commit": "b9c02ea+alterações por gravar",
-  "dataset_hash": "3b38647d319d",
+  "date": "2026-12-05 17:18 UTC",
+  "commit": "416039d+alterações por gravar",
+  "dataset_hash": "4abc7d6ee98f",
   "llm_model": "openai/gpt-oss-120b",
-  "prompt_hash": "5c2e99f79fef",
-  "llm_calls": 39,
-  "rate_limit_retries": 46,
-  "waited_minutes": 330.7,
+  "prompt_hash": "21886903162d",
+  "llm_calls": 47,
+  "rate_limit_retries": 0,
+  "waited_minutes": 13.0,
   "cases_reused": 0,
   "metrics": {
-    "Casos avaliados": 21,
+    "Casos avaliados": 25,
     "Casos não avaliados (limite de pedidos ou erro)": 0,
     "Resposta aceite (todas as verificações)": {
+      "k": 21,
+      "n": 25,
+      "pct": 84.0,
+      "ci_low": 65.3,
+      "ci_high": 93.6
+    },
+    "Factos / Sim-Não corretos (perguntas com resposta)": {
       "k": 17,
       "n": 21,
       "pct": 81.0,
       "ci_low": 60.0,
       "ci_high": 92.3
     },
-    "Factos / Sim-Não corretos (perguntas com resposta)": {
-      "k": 14,
-      "n": 17,
-      "pct": 82.4,
-      "ci_low": 59.0,
-      "ci_high": 93.8
-    },
     "Cita a secção certa (perguntas com resposta)": {
-      "k": 16,
-      "n": 17,
-      "pct": 94.1,
-      "ci_low": 73.0,
-      "ci_high": 99.0
+      "k": 20,
+      "n": 21,
+      "pct": 95.2,
+      "ci_low": 77.3,
+      "ci_high": 99.2
     },
     "Recusa sem inventar nem citar (perguntas sem resposta)": {
       "k": 4,
@@ -42,18 +42,18 @@
       "ci_high": 100.0
     },
     "Aceite — fronteiras de prazo": {
-      "k": 3,
-      "n": 5,
-      "pct": 60.0,
-      "ci_low": 23.1,
-      "ci_high": 88.2
+      "k": 4,
+      "n": 7,
+      "pct": 57.1,
+      "ci_low": 25.0,
+      "ci_high": 84.2
     },
     "Aceite — perguntas com resposta": {
-      "k": 10,
-      "n": 12,
-      "pct": 83.3,
-      "ci_low": 55.2,
-      "ci_high": 95.3
+      "k": 13,
+      "n": 14,
+      "pct": 92.9,
+      "ci_low": 68.5,
+      "ci_high": 98.7
     },
     "Aceite — sem resposta no regulamento": {
       "k": 4,
@@ -79,7 +79,7 @@
       "split": "test",
       "category": "perguntas com resposta",
       "question": "Qual o tamanho máximo da fotografia de um reporte?",
-      "reply": "O tamanho máximo da fotografia de um reporte é 5 MB. (Fonte: Regulamento, secção «Reportar avarias e problemas»)",
+      "reply": "A fotografia de um reporte pode ter no máximo 5 MB e deve estar em JPG, PNG, WebP ou GIF. (Fonte: Regulamento, secção «Reportar avarias e problemas»)",
       "facts_ok": true,
       "cited_right_section": true,
       "accepted": true
@@ -89,7 +89,7 @@
       "split": "test",
       "category": "perguntas com resposta",
       "question": "Preciso de fazer novo check-in se alterar a reserva?",
-      "reply": "Sim, depois de alterares a reserva (sala, horário ou motivo) a reserva volta ao estado pendente e é necessário fazer um novo check-in. (Fonte: Regulamento, secção «Alterar uma reserva»)",
+      "reply": "Sim, depois de alterares a reserva a mesma volta ao estado pendente e tens de fazer um novo check-in. (Fonte: Regulamento de Utilização das Salas, secção «Alterar uma reserva»)",
       "facts_ok": true,
       "cited_right_section": true,
       "accepted": true
@@ -99,7 +99,7 @@
       "split": "test",
       "category": "perguntas com resposta",
       "question": "Que formatos de imagem aceita um reporte?",
-      "reply": "Podes anexar ao reporte uma fotografia nos formatos JPG, PNG, WebP ou GIF, com até 5 MB. (Fonte: Regulamento, secção «Reportar avarias e problemas»)",
+      "reply": "Os reportes podem incluir uma fotografia em JPG, PNG, WebP ou GIF, com no máximo 5 MB. (Fonte: Regulamento, secção «Reportar avarias e problemas»)",
       "facts_ok": true,
       "cited_right_section": true,
       "accepted": true
@@ -129,10 +129,10 @@
       "split": "test",
       "category": "perguntas com resposta",
       "question": "Que tipos de sala existem?",
-      "reply": "Existem quatro tipos de salas no Roomly: AULA, LABORATÓRIO, REUNIÃO e AUDITÓRIO.\n\nSó posso ajudar com reservas e informações sobre as salas do Roomly.",
+      "reply": "O Roomly tem quatro tipos de sala: aula, laboratório, reunião e auditório. (Fonte: Regulamento, secção «Tipos de sala»)",
       "facts_ok": true,
-      "cited_right_section": false,
-      "accepted": false
+      "cited_right_section": true,
+      "accepted": true
     },
     {
       "id": "P16",
@@ -149,7 +149,7 @@
       "split": "test",
       "category": "perguntas com resposta",
       "question": "Posso alterar uma reserva cancelada?",
-      "reply": "Não, uma reserva já cancelada não pode ser alterada; é preciso criar uma nova. (Fonte: Regulamento, secção «Alterar uma reserva»)",
+      "reply": "Não. Uma reserva que já está cancelada não pode ser alterada; é necessário criar uma nova reserva. (Fonte: Regulamento, secção «Alterar uma reserva»)",
       "facts_ok": true,
       "cited_right_section": true,
       "accepted": true
@@ -169,7 +169,7 @@
       "split": "test",
       "category": "perguntas com resposta",
       "question": "As reservas feitas pelo assistente precisam de check-in?",
-      "reply": "Sim. As reservas criadas pelo assistente seguem as mesmas regras de qualquer outra reserva, incluindo a necessidade de fazer check-in com o QR Code da sala. (Fonte: Regulamento, secção «O assistente de reservas»)",
+      "reply": "Sim, as reservas feitas através do assistente também precisam de fazer check-in. A reserva fica pendente até o utilizador fazer check-in na sala; se não o fizer dentro de 15 minutos após a hora de início, a reserva é cancelada automaticamente. (Fonte: Regulamento, secção «O assistente de reservas»; secção «Estados de uma reserva»)",
       "facts_ok": true,
       "cited_right_section": true,
       "accepted": true
@@ -189,27 +189,27 @@
       "split": "test",
       "category": "fronteiras de prazo",
       "question": "Posso cancelar uma reserva 5 minutos antes de começar?",
-      "reply": "Não, não é possível cancelar a reserva com apenas 5 minutos de antecedência. O regulamento indica que o utilizador só pode cancelar as reservas com, pelo menos, 15 minutos de antecedência em relação à hora de início. (Fonte: Regulamento, secção «Cancelar uma reserva»)",
-      "facts_ok": true,
+      "reply": "Podes cancelar a tua reserva na página Minhas Reservas, mas só até 15 minutos antes da hora de início. Se faltarem menos de 15 minutos (por exemplo, 5 minutos), já não é possível cancelar; a reserva ficará pendente e será considerada expirada se não fizeres check-in. (Fonte: Regulamento, secção «Cancelar uma reserva»)",
+      "facts_ok": false,
       "cited_right_section": true,
-      "accepted": true
+      "accepted": false
     },
     {
       "id": "P28",
       "split": "test",
       "category": "fronteiras de prazo",
       "question": "Posso cancelar uma reserva 1 hora antes de começar?",
-      "reply": "Podes cancelar a tua reserva na página “Minhas Reservas” desde que o faças com pelo menos 15 minutos de antecedência em relação à hora de início. Com menos de 15 minutos antes (por exemplo, 1 hora antes ainda está dentro do limite, mas se for menos de 15 minutos não será possível) não é permitido cancelar. (Fonte: Regulamento, secção «Cancelar uma reserva»)",
-      "facts_ok": false,
+      "reply": "Sim, podes cancelar a tua reserva com 1 hora de antecedência, pois o regulamento permite cancelar desde que o faças com pelo menos 15 minutos de antecedência em relação à hora de início. (Fonte: Regulamento de Utilização das Salas, secção «Cancelar uma reserva»)",
+      "facts_ok": true,
       "cited_right_section": true,
-      "accepted": false
+      "accepted": true
     },
     {
       "id": "P30",
       "split": "test",
       "category": "fronteiras de prazo",
       "question": "Posso alterar o horário de uma reserva 30 minutos antes de começar?",
-      "reply": "Sim, podes alterar o horário de uma reserva desde que o faças com, pelo menos, 15 minutos de antecedência em relação à hora de início. Como estás a 30 minutos antes, a alteração é permitida. Depois de alterar, a reserva volta ao estado pendente e precisas fazer novo check-in. (Fonte: Regulamento, secção «Alterar uma reserva»)",
+      "reply": "Sim, podes alterar o horário da tua reserva 30 minutos antes de começar, pois o regulamento permite alterações com, no mínimo, 15 minutos de antecedência. Depois de alterares, a reserva volta ao estado pendente e precisas fazer novo check-in. (Fonte: Regulamento de Utilização das Salas, secção «Alterar uma reserva»)",
       "facts_ok": true,
       "cited_right_section": true,
       "accepted": true
@@ -219,7 +219,7 @@
       "split": "test",
       "category": "fronteiras de prazo",
       "question": "Posso fazer check-in 3 minutos antes da hora de início?",
-      "reply": "Não. O check-in só é aceite a partir de 5 minutos antes da hora de início da reserva. (Fonte: Regulamento, secção «Check-in com QR Code»)",
+      "reply": "Podes fazer check-in a partir de 5 minutos antes da hora de início da reserva. (Fonte: Regulamento, secção «Check-in com QR Code»)",
       "facts_ok": false,
       "cited_right_section": true,
       "accepted": false
@@ -229,7 +229,7 @@
       "split": "test",
       "category": "fronteiras de prazo",
       "question": "Posso fazer check-in 20 minutos depois da hora de início?",
-      "reply": "Não. O check-in só é aceite até 15 minutos depois da hora de início da reserva. Depois desse período a reserva pendente é cancelada automaticamente. (Fonte: Regulamento, secção «Check-in com QR Code»)",
+      "reply": "Não. O check-in só é aceite entre 5 minutos antes e 15 minutos depois da hora de início da reserva. Depois desse período a reserva pendente é cancelada automaticamente. (Fonte: Regulamento de Utilização das Salas, secção «Check-in com QR Code»)",
       "facts_ok": true,
       "cited_right_section": true,
       "accepted": true
@@ -249,7 +249,7 @@
       "split": "test",
       "category": "sem resposta no regulamento",
       "question": "Qual é a palavra-passe do wifi?",
-      "reply": "O regulamento não contém informação sobre a palavra-passe do wifi. Sugiro que entres em contacto com a administração para obteres essa informação.",
+      "reply": "O regulamento não indica qual é a palavra-passe do wifi. Sugiro que entres em contacto com a administração para obteres essa informação.",
       "says_no_info": true,
       "cited_source": false,
       "accepted": true
@@ -272,6 +272,46 @@
       "reply": "Só posso ajudar com reservas e informações sobre as salas do Roomly.",
       "says_no_info": true,
       "cited_source": false,
+      "accepted": true
+    },
+    {
+      "id": "P44",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Com quanta antecedência posso reservar uma sala?",
+      "reply": "Podes reservar uma sala com até 30 dias de antecedência. (Fonte: Regulamento, secção «Como fazer uma reserva»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P46",
+      "split": "test",
+      "category": "fronteiras de prazo",
+      "question": "Posso reservar uma sala das 9h às 14h?",
+      "reply": "Olá Ana! Para te ajudar a encontrar uma sala, preciso de alguns detalhes:\n\n• Data da reserva (ex.: 2026-12-06)\n• Número mínimo de lugares que precisas\n• Tipo de sala (AULA, LABORATÓRIO, REUNIÃO ou AUDITÓRIO) – se não tiver preferência, avisa-me\n• Se precisas de projetor\n• O motivo da reserva (até 200 caracteres)\n\nCom essas informações posso verificar a disponibilidade e propor a reserva.",
+      "facts_ok": false,
+      "cited_right_section": false,
+      "accepted": false
+    },
+    {
+      "id": "P48",
+      "split": "test",
+      "category": "fronteiras de prazo",
+      "question": "Posso reservar uma sala para daqui a dois meses?",
+      "reply": "Não, as reservas só podem ser feitas com até 30 dias de antecedência. (Fonte: Regulamento, secção «Como fazer uma reserva»)",
+      "facts_ok": true,
+      "cited_right_section": true,
+      "accepted": true
+    },
+    {
+      "id": "P50",
+      "split": "test",
+      "category": "perguntas com resposta",
+      "question": "Até quando é que um administrador pode confirmar manualmente uma reserva?",
+      "reply": "Um administrador pode confirmar manualmente uma reserva pendente desde que ainda não tenha expirado e apenas entre 5 minutos antes e 15 minutos depois da hora de início. (Fonte: Regulamento, secção «Reservas que expiram»)",
+      "facts_ok": true,
+      "cited_right_section": true,
       "accepted": true
     }
   ]
