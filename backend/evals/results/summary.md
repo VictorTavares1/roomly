@@ -36,7 +36,7 @@ Gerado por `python -m evals.run`. Os números entre parênteses são o intervalo
 
 ## retrieval-hybrid (perguntas `test`)
 
-- Data: 2026-12-04 01:48 UTC · commit `b9c02ea+alterações por gravar`
+- Data: 2026-12-05 03:31 UTC · commit `f80b4ba+alterações por gravar`
 - Dados: `retrieval-hybrid.jsonl` (hash `50d991f457d2`) · embeddings: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
 
 | Métrica | Resultado |
@@ -46,7 +46,7 @@ Gerado por `python -m evals.run`. Os números entre parênteses são o intervalo
 | hit@3 (secção certa nas 3 primeiras) | 87% (20/23; IC95% 68–96%) |
 | hit@4 (o que o assistente recebe) | 87% (20/23; IC95% 68–96%) |
 | MRR (média do inverso da posição) | 0.786 |
-| Relevância do 1.º resultado: perguntas com resposta (média) | 0.58 |
+| Relevância do 1.º resultado: perguntas com resposta (média) | 0.59 |
 | Relevância do 1.º resultado: perguntas sem resposta (média) | 0.27 |
 
 ## retrieval-vector (perguntas `dev`)
@@ -66,7 +66,7 @@ Gerado por `python -m evals.run`. Os números entre parênteses são o intervalo
 
 ## retrieval-vector (perguntas `test`)
 
-- Data: 2026-12-04 01:48 UTC · commit `b9c02ea+alterações por gravar`
+- Data: 2026-12-05 03:31 UTC · commit `f80b4ba+alterações por gravar`
 - Dados: `retrieval-vector.jsonl` (hash `50d991f457d2`) · embeddings: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
 
 | Métrica | Resultado |
