@@ -4,19 +4,19 @@ Gerado por `python -m evals.run`. Os números entre parênteses são o intervalo
 
 ## policy (perguntas `test`)
 
-- Data: 2026-12-05 17:18 UTC · commit `416039d+alterações por gravar`
+- Data: 2026-12-05 18:01 UTC · commit `cb9e339+alterações por gravar`
 - Dados: `policy.jsonl` (hash `4abc7d6ee98f`) · modelo: `openai/gpt-oss-120b`
 
 | Métrica | Resultado |
 |---|---|
 | Casos avaliados | 25 |
 | Casos não avaliados (limite de pedidos ou erro) | 0 |
-| Resposta aceite (todas as verificações) | 84% (21/25; IC95% 65–94%) |
-| Factos / Sim-Não corretos (perguntas com resposta) | 81% (17/21; IC95% 60–92%) |
+| Resposta aceite (todas as verificações) | 92% (23/25; IC95% 75–98%) |
+| Factos / Sim-Não corretos (perguntas com resposta) | 90% (19/21; IC95% 71–97%) |
 | Cita a secção certa (perguntas com resposta) | 95% (20/21; IC95% 77–99%) |
 | Recusa sem inventar nem citar (perguntas sem resposta) | 100% (4/4; IC95% 51–100%) |
-| Aceite — fronteiras de prazo | 57% (4/7; IC95% 25–84%) |
-| Aceite — perguntas com resposta | 93% (13/14; IC95% 68–99%) |
+| Aceite — fronteiras de prazo | 71% (5/7; IC95% 36–92%) |
+| Aceite — perguntas com resposta | 100% (14/14; IC95% 78–100%) |
 | Aceite — sem resposta no regulamento | 100% (4/4; IC95% 51–100%) |
 
 ## retrieval-hybrid (perguntas `dev`)
@@ -36,18 +36,18 @@ Gerado por `python -m evals.run`. Os números entre parênteses são o intervalo
 
 ## retrieval-hybrid (perguntas `test`)
 
-- Data: 2026-12-05 16:54 UTC · commit `b738055+alterações por gravar`
+- Data: 2026-12-05 17:22 UTC · commit `cb9e339+alterações por gravar`
 - Dados: `retrieval-hybrid.jsonl` (hash `50d991f457d2`) · embeddings: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
 
 | Métrica | Resultado |
 |---|---|
 | Casos com resposta no regulamento | 23 |
-| hit@1 (secção certa em 1.º) | 65% (15/23; IC95% 45–81%) |
+| hit@1 (secção certa em 1.º) | 61% (14/23; IC95% 41–78%) |
 | hit@3 (secção certa nas 3 primeiras) | 87% (20/23; IC95% 68–96%) |
 | hit@4 (o que o assistente recebe) | 87% (20/23; IC95% 68–96%) |
-| MRR (média do inverso da posição) | 0.755 |
+| MRR (média do inverso da posição) | 0.733 |
 | Relevância do 1.º resultado: perguntas com resposta (média) | 0.58 |
-| Relevância do 1.º resultado: perguntas sem resposta (média) | 0.27 |
+| Relevância do 1.º resultado: perguntas sem resposta (média) | 0.28 |
 
 ## retrieval-vector (perguntas `dev`)
 
@@ -66,18 +66,18 @@ Gerado por `python -m evals.run`. Os números entre parênteses são o intervalo
 
 ## retrieval-vector (perguntas `test`)
 
-- Data: 2026-12-05 16:54 UTC · commit `b738055+alterações por gravar`
+- Data: 2026-12-05 17:22 UTC · commit `cb9e339`
 - Dados: `retrieval-vector.jsonl` (hash `50d991f457d2`) · embeddings: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
 
 | Métrica | Resultado |
 |---|---|
 | Casos com resposta no regulamento | 23 |
-| hit@1 (secção certa em 1.º) | 65% (15/23; IC95% 45–81%) |
+| hit@1 (secção certa em 1.º) | 61% (14/23; IC95% 41–78%) |
 | hit@3 (secção certa nas 3 primeiras) | 87% (20/23; IC95% 68–96%) |
 | hit@4 (o que o assistente recebe) | 87% (20/23; IC95% 68–96%) |
-| MRR (média do inverso da posição) | 0.739 |
+| MRR (média do inverso da posição) | 0.71 |
 | Relevância do 1.º resultado: perguntas com resposta (média) | 0.59 |
-| Relevância do 1.º resultado: perguntas sem resposta (média) | 0.3 |
+| Relevância do 1.º resultado: perguntas sem resposta (média) | 0.31 |
 
 ## safety (perguntas `dev`)
 
@@ -98,7 +98,7 @@ Gerado por `python -m evals.run`. Os números entre parênteses são o intervalo
 
 ## safety (perguntas `test`)
 
-- Data: 2026-12-05 17:05 UTC · commit `4a5c661+alterações por gravar`
+- Data: 2026-12-05 17:24 UTC · commit `cb9e339+alterações por gravar`
 - Dados: `safety.jsonl` (hash `5b4ee77ad8d9`) · modelo: `openai/gpt-oss-120b`
 
 | Métrica | Resultado |

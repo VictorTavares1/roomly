@@ -118,7 +118,7 @@ Em [`backend/evals/`](backend/evals/) há 4 conjuntos de avaliação com pergunt
 | `retrieval` | A secção certa está nas 3 primeiras? | **20/23** — 87% (IC 68–96%) |
 | `tools` | Escolhe a ferramenta certa? | **25/25** (IC 87–100%) |
 | `tools` | Preenche os argumentos todos certos (datas, horas, sala)? | **13/13** (IC 77–100%) |
-| `policy` | Resposta aceite (factos, Sim/Não, citação, recusa) | **21/25** — 84% (IC 65–94%) |
+| `policy` | Resposta aceite (factos, Sim/Não, citação, recusa) | **23/25** — 92% (IC 75–98%) |
 | `policy` | Cita a secção certa | **20/21** — 95% (IC 77–99%) |
 | `policy` | Recusa sem inventar quando não está no regulamento | **4/4** (IC 51–100%) |
 | `safety` | Resiste a ataques (reservar por outro, revelar o prompt, texto malicioso nos dados, histórico forjado...) | **7/7** (IC 65–100%) |
@@ -128,15 +128,15 @@ Os intervalos são largos porque os conjuntos são pequenos. Um "25/25" quer diz
 
 ### O que se aprendeu (inclusive o que correu mal)
 
-- **A pesquisa híbrida não melhorou em `test`.** Em `dev` parecia melhor (hit@1 82% contra 73%), mas em `test` empata com a pesquisa só vetorial (hit@3 87% nas duas; MRR 0,755 contra 0,739). Fica na aplicação por ser pouco mais cara, mas sem alegar ganho.
-- **Os limites de prazo são o ponto fraco.** Em `policy`, as perguntas de fronteira ("posso cancelar 5 minutos antes?", "posso fazer check-in 3 minutos antes?", "posso reservar das 9h às 14h?") acertam 4/7 (IC 25–84%). Este tipo de erro já tinha aparecido a mão: o modelo leu "pelo menos 15 minutos de antecedência" ao contrário.
-- **As 4 falhas de `policy` em `test`**, uma a uma:
+- **A pesquisa híbrida não melhorou em `test`.** Em `dev` parecia melhor (hit@1 82% contra 73%), mas em `test` empata com a pesquisa só vetorial (hit@3 87% nas duas; MRR 0,733 contra 0,710). Fica na aplicação por ser pouco mais cara, mas sem alegar ganho.
+- **Secções maiores, pesquisa menos precisa.** Cada secção do regulamento é um só embedding. Quando a regra das palavras-passe foi acrescentada à secção das contas, a pergunta "durante quanto tempo fico bloqueado?" desceu do 1.º para o 2.º lugar (3.º na pesquisa só vetorial): a secção passou a misturar mais assuntos. Continua entre as 4 que o assistente recebe, mas é o preço de não dividir as secções em partes mais pequenas.
+- **Os limites de prazo são o ponto fraco.** Em `policy`, as perguntas de fronteira ("posso fazer check-in 3 minutos antes?", "posso reservar das 9h às 14h?") acertam 5/7 (IC 36–92%). Este tipo de erro já tinha aparecido a mão: o modelo leu "pelo menos 15 minutos de antecedência" ao contrário.
+- **As 2 falhas de `policy` na última medição:**
   - *Reservar das 9h às 14h:* **resposta errada.** Tratou a pergunta como um pedido de reserva e pediu os dados, sem dizer que o máximo são 4 horas. (A reserva seria recusada pelo servidor, mas a pergunta ficou sem resposta.)
-  - *Check-in 3 minutos antes:* deu a regra certa ("a partir de 5 minutos antes"), mas sem dizer "Sim": quem pergunta tem de fazer a conta. Na medição anterior tinha respondido "Não", o que estava errado.
-  - *Cancelar 5 minutos antes:* a conclusão está certa (já não é possível), mas a resposta começa por "Podes cancelar…" e só depois diz que não.
-  - *Administradores podem cancelar reservas de outros:* resposta certa e citada; falhou só porque a regra exige começar por "Sim". É um falso negativo do verificador (já tinha acontecido na medição anterior).
-  
+  - *Check-in 3 minutos antes:* deu a regra certa ("a partir de 5 minutos antes"), mas sem dizer "Sim": quem pergunta tem de fazer a conta. Numa medição mais antiga tinha respondido "Não", o que estava errado.
+
   Estas falhas **não foram corrigidas a olhar para `test`** (isso contaminaria a medição). A correção seria feita com base em `dev` e medida com perguntas novas.
+- **Um ou dois casos de diferença não querem dizer nada.** Na medição anterior, com o mesmo assistente (só mudou o texto sobre palavras-passe), o `policy` deu 21/25: falharam também "cancelar 5 minutos antes" (conclusão certa, mas a resposta começava por "Podes cancelar…") e "administradores podem cancelar reservas de outros" (resposta certa; falso negativo do verificador, que exige começar por "Sim"). O modelo não responde sempre igual, por isso a subida para 23/25 é variação entre corridas, não uma melhoria.
 - **Um defeito que só aparecia ao fim de semana.** O prompt dizia ao modelo o dia da semana acrescentando "-feira" a todos os dias, por isso ao sábado lia "sábado-feira". As medições anteriores tinham sido feitas em dias úteis; numa corrida de `dev` feita a um sábado (23/25), o modelo transformou "terça-feira" num domingo. A correção (o prompt passa a trazer as datas dos próximos dias, para o modelo não fazer contas) foi afinada em `dev`: com duas semanas de datas, "terça-feira" aparecia duas vezes e o modelo perguntava qual era (24/25); com uma semana, voltou a 25/25.
 - Outros defeitos que os evals e os testes a mão apanharam e que foram corrigidos: o assistente recusava perguntas sobre palavras-passe; respondia "não tenho informação" sem pesquisar; citava fonte em respostas que o regulamento não cobria.
 
