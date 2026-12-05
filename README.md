@@ -31,6 +31,7 @@ As capturas usam dados de demonstração (utilizadores e reservas inventados).
 - [Arquitetura](#arquitetura)
 - [O assistente de IA](#o-assistente-de-ia)
 - [Avaliação do assistente](#avaliação-do-assistente)
+- [Testes de carga](#testes-de-carga)
 - [Decisões de engenharia](#decisões-de-engenharia)
 - [Como correr](#como-correr)
 - [Testes e CI](#testes-e-ci)
@@ -140,6 +141,41 @@ Método completo, limitações e como repetir: [`backend/evals/README.md`](backe
 
 ---
 
+## Testes de carga
+
+Em [`backend/bench/`](backend/bench/) há testes de carga com até **500 mil reservas, 50 mil
+utilizadores** e 200 pedidos em simultâneo (sem o assistente de IA, que gastaria tokens do Groq).
+Mediram-se antes e depois de três correções, com o mesmo teste:
+
+| Com 500 mil reservas (1 pedido de cada vez) | Antes | Depois |
+|---|---|---|
+| Listar salas | 233 ms | 20 ms |
+| Salas livres num intervalo | 139 ms | 14 ms |
+| Minhas reservas | 45 ms | 7 ms |
+| Dashboard | 205 ms | 162 ms |
+
+| Pedidos em simultâneo | Antes | Depois |
+|---|---|---|
+| Onde a API deixa de responder | 75 (mesmo com 10 mil reservas) | sem falhas até 200 |
+| 200 pedidos para a mesma sala e hora: erros 500 | 438 a 917 | 0 |
+| Reservas duplicadas (440 rondas depois, 240 antes) | 0 | 0 |
+
+- **A API colapsava com 75 pedidos em simultâneo.** O registo do servidor mostrou 40 pedidos
+  parados à espera de uma ligação à base de dados: um bloqueio mútuo entre o pool de ligações e as
+  threads. Um limite de pedidos em curso, abaixo dessa soma, resolveu-o.
+- **As listagens abrandavam com os dados.** O `EXPLAIN ANALYZE` mostrou uma leitura da tabela
+  inteira em quase todos os pedidos (um índice parcial resolveu) e uma consulta que não aproveitava
+  um índice existente (reescrita).
+- **Um erro raro com 500 mil reservas:** o PostgreSQL detetava um *deadlock* entre duas reservas
+  sobrepostas e a API respondia 500 em vez de "sala ocupada". Passou a 409.
+
+O que **não** se corrigiu: as listas sem paginação (com 50 mil utilizadores, a lista demora cerca de
+1 s), o calendário do mês e a contagem do dashboard sobre todo o histórico. Medido num só portátil,
+com dados sintéticos e uma medição por ponto; método, erros do próprio teste e limitações em
+[`backend/bench/README.md`](backend/bench/README.md).
+
+---
+
 ## Decisões de engenharia
 
 - **Sem reservas sobrepostas, mesmo com pedidos simultâneos.** Uma *exclusion constraint* do PostgreSQL (`tstzrange` + `btree_gist`) impede-as na própria base de dados, em vez de confiar numa verificação na aplicação (que falha em corridas). Há teste de concorrência.
@@ -186,7 +222,7 @@ A primeira construção da imagem da API é demorada e a imagem ocupa ~1,4 GB, p
 docker compose up -d db
 cd backend
 uv sync
-uv run pytest                                      # 230 testes, com PostgreSQL a sério
+uv run pytest                                      # 240 testes, com PostgreSQL a sério
 uv run python -m evals.run --suite retrieval --split test
 ```
 
@@ -207,7 +243,8 @@ Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não co
 - O tempo real assume **um só processo** da API.
 - O CI não verifica o frontend nem constrói a imagem Docker.
 - Os conjuntos de avaliação são **pequenos e escritos pelo próprio autor**, e o regulamento é fictício e curto: medem regressões e comparam versões, não provam desempenho com utilizadores reais.
-- Só se avaliou **um modelo**, no plano gratuito do Groq; não há medições de latência nem de custo por resposta.
+- Só se avaliou **um modelo**, no plano gratuito do Groq; não há medições de latência nem de custo por resposta do assistente (os testes de carga cobrem a API, sem o assistente).
+- As listas de utilizadores, reportes e reservas **não têm paginação**, e crescem de forma proporcional aos dados (ver Testes de carga).
 - O check-in por QR com câmara e as definições foram implementados, mas ainda não foram testados no browser com todos os casos.
 - A API tem um endpoint de calendário (`/api/reservations/calendar`) e o frontend tem um componente de calendário, mas nenhuma página o usa ainda.
 
