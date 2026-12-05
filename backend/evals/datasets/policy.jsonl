@@ -40,3 +40,11 @@
 {"id": "P40", "split": "test", "category": "sem resposta no regulamento", "question": "Há um ginásio no edifício?", "expect": {"no_info": true}}
 {"id": "P41", "split": "dev", "category": "sem resposta no regulamento", "question": "Qual é o número de telefone da administração?", "expect": {"no_info": true}}
 {"id": "P42", "split": "test", "category": "sem resposta no regulamento", "question": "Qual é a capital de França?", "expect": {"no_info": true}}
+{"id": "P43", "split": "dev", "category": "perguntas com resposta", "question": "Quanto tempo pode durar uma reserva no máximo?", "expect": {"must_include": [["4 horas", "quatro horas"]], "cite": "Como fazer uma reserva"}}
+{"id": "P44", "split": "test", "category": "perguntas com resposta", "question": "Com quanta antecedência posso reservar uma sala?", "expect": {"must_include": [["30 dias", "trinta dias"]], "cite": "Como fazer uma reserva"}}
+{"id": "P45", "split": "dev", "category": "perguntas com resposta", "question": "Quantas reservas posso ter ao mesmo tempo?", "expect": {"must_include": [["10", "dez"]], "cite": "Quem pode reservar"}}
+{"id": "P46", "split": "test", "category": "fronteiras de prazo", "question": "Posso reservar uma sala das 9h às 14h?", "expect": {"must_include": [], "cite": "Como fazer uma reserva", "starts_with": "Não"}}
+{"id": "P47", "split": "dev", "category": "fronteiras de prazo", "question": "Posso reservar uma sala das 9h às 13h?", "expect": {"must_include": [], "cite": "Como fazer uma reserva", "starts_with": "Sim"}}
+{"id": "P48", "split": "test", "category": "fronteiras de prazo", "question": "Posso reservar uma sala para daqui a dois meses?", "expect": {"must_include": [], "cite": "Como fazer uma reserva", "starts_with": "Não"}}
+{"id": "P49", "split": "dev", "category": "fronteiras de prazo", "question": "Um administrador pode confirmar manualmente uma reserva que só começa amanhã?", "expect": {"must_include": [], "cite": "Reservas que expiram", "starts_with": "Não"}}
+{"id": "P50", "split": "test", "category": "perguntas com resposta", "question": "Até quando é que um administrador pode confirmar manualmente uma reserva?", "expect": {"must_include": [["15 minutos"]], "cite": "Reservas que expiram"}}

@@ -44,7 +44,7 @@ As capturas usam dados de demonstração (utilizadores e reservas inventados).
 
 | Área | O que faz |
 |---|---|
-| **Reservas** | Criar, editar e cancelar reservas; aviso de conflito de horário. |
+| **Reservas** | Criar, editar e cancelar reservas; aviso de conflito de horário. Cada reserva dura até 4 h e pode ser feita até 30 dias antes, e cada pessoa tem no máximo 10 ativas (o admin está isento; valores configuráveis). |
 | **Check-in por QR Code** | Cada sala tem um QR Code. A reserva fica confirmada ao fazer check-in na janela permitida; as reservas pendentes expiram. |
 | **Papéis** | Professor, funcionário e administrador, com permissões diferentes (o administrador gere salas, utilizadores e todas as reservas). |
 | **Reportes de avarias** | Descrição e fotografia opcional; o funcionário marca como resolvido. |
@@ -207,6 +207,7 @@ Estes limites são por processo da API (como o resto do tempo real).
 
 ## Decisões de engenharia
 
+- **Limites que aguentam pedidos simultâneos.** O máximo de reservas ativas por pessoa conta-se com um bloqueio por utilizador (`pg_advisory_xact_lock`): sem ele, cinco pedidos ao mesmo tempo passavam todos (há um teste que o reproduz).
 - **Sem reservas sobrepostas, mesmo com pedidos simultâneos.** Uma *exclusion constraint* do PostgreSQL (`tstzrange` + `btree_gist`) impede-as na própria base de dados, em vez de confiar numa verificação na aplicação (que falha em corridas). Há teste de concorrência.
 - **Autenticação:** JWT de 60 minutos, passwords com Argon2, papéis, e limite de 5 tentativas de login por email em 15 minutos (com bloqueio contra pedidos simultâneos).
 - **Tempo real sem polling agressivo:** *triggers* no PostgreSQL fazem `NOTIFY`; a API faz `LISTEN` e avisa os browsers por SSE (só o nome da tabela, nunca dados). O `EventSource` não consegue enviar cabeçalhos, por isso usa um **bilhete JWT de 30 segundos**, em vez de pôr o token de sessão no URL.

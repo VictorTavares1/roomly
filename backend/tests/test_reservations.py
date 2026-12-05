@@ -379,7 +379,7 @@ def test_manual_confirmation_is_only_for_admins(
 
 
 def test_manual_confirmation(client, session, admin, make_reservation):
-    reservation = make_reservation(TOMORROW)
+    reservation = make_reservation(2)  # dentro da janela do check-in
     url, body = f"{URL}/confirm-manual", {"id": reservation.id}
 
     first = client.post(url, json=body, headers=headers(admin))
@@ -387,6 +387,122 @@ def test_manual_confirmation(client, session, admin, make_reservation):
 
     assert (first.status_code, second.status_code) == (200, 400)
     assert status_of(session, reservation) == CONFIRMED
+
+
+def test_manual_confirmation_only_inside_the_check_in_window(
+    client, session, admin, make_reservation
+):
+    # Confirmar uma reserva de amanhã tirava-lhe a expiração automática.
+    starting_now = make_reservation(2)
+    tomorrow = make_reservation(TOMORROW)
+
+    inside = client.post(
+        f"{URL}/confirm-manual", json={"id": starting_now.id}, headers=headers(admin)
+    )
+    outside = client.post(f"{URL}/confirm-manual", json={"id": tomorrow.id}, headers=headers(admin))
+
+    assert (inside.status_code, outside.status_code) == (200, 400)
+    assert status_of(session, tomorrow) == PENDING
+
+
+# --- limites de reserva (D3) ---
+
+
+def create_ok(client, user, room, **kwargs) -> int:
+    return client.post(URL, json=payload(room, **kwargs), headers=headers(user)).status_code
+
+
+def test_a_reservation_lasts_at_most_four_hours(client, ana, room):
+    assert create_ok(client, ana, room, duration=4 * 60 + 15) == 400
+    assert create_ok(client, ana, room, duration=4 * 60) == 201
+
+
+def test_a_reservation_starts_at_most_thirty_days_ahead(client, ana, room):
+    assert create_ok(client, ana, room, start_in=31 * TOMORROW) == 400
+    assert create_ok(client, ana, room, start_in=29 * TOMORROW) == 201
+
+
+def test_each_user_has_at_most_ten_active_reservations(client, session, ana, room):
+    for n in range(10):
+        assert create_ok(client, ana, room, start_in=TOMORROW + n * 120) == 201
+    assert create_ok(client, ana, room, start_in=TOMORROW + 10 * 120) == 409
+
+    first = session.scalars(select(Reservation).order_by(Reservation.start_time)).first()
+    assert cancel(client, ana, first).status_code == 200  # cancelar liberta um lugar
+    assert create_ok(client, ana, room, start_in=TOMORROW + 10 * 120) == 201
+
+
+def test_the_limits_also_apply_when_editing(client, session, ana, room):
+    assert create_ok(client, ana, room) == 201
+    reservation = session.scalars(select(Reservation)).one()
+    longer = payload(room, duration=5 * 60, id=reservation.id)
+
+    assert client.put(URL, json=longer, headers=headers(ana)).status_code == 400
+
+
+def test_the_admin_is_exempt_from_the_reservation_limits(client, admin, room):
+    assert create_ok(client, admin, room, duration=8 * 60) == 201
+    assert create_ok(client, admin, room, start_in=60 * TOMORROW) == 201
+
+
+def test_the_active_reservation_limit_holds_under_simultaneous_requests(engine):
+    # Com 9 reservas ativas, 5 pedidos ao mesmo tempo (salas diferentes): só 1 pode passar.
+    # Precisa de ligações reais, por isso grava a sério e limpa no fim.
+    from sqlalchemy import delete
+    from sqlalchemy.orm import Session
+
+    with Session(engine, expire_on_commit=False) as setup:
+        user = User(name="quota", email="quota@example.com", password_hash="x")
+        rooms = [Room(name=f"Sala quota {n}", capacity=10) for n in range(6)]
+        setup.add_all([user, *rooms])
+        setup.flush()
+        for n in range(9):
+            start = soon(TOMORROW + n * 120)
+            setup.add(
+                Reservation(user_id=user.id, room_id=rooms[0].id, start_time=start,
+                            end_time=start + minutes(60), purpose="Aula")
+            )  # fmt: skip
+        setup.commit()
+
+    import threading
+    import time
+
+    barrier, outcome = threading.Barrier(5), []
+
+    def request(room_id: int) -> None:
+        with Session(engine) as db:
+            barrier.wait(timeout=10)
+            try:
+                start = soon(TOMORROW)
+                reservations_service.create_reservation(
+                    db, db.get(User, user.id), room_id, start, start + minutes(60), "Aula"
+                )
+                outcome.append(201)
+            except reservations_service.ReservationError as error:
+                outcome.append(error.status_code)
+
+    try:
+        # Uma transação do teste segura as salas: cada pedido conta as suas reservas e fica parado
+        # ao inserir (a chave estrangeira espera pela sala). Assim todos contam antes de alguém
+        # gravar, que é exatamente a corrida que o limite tem de aguentar.
+        blocker = Session(engine)
+        blocker.scalars(select(Room).where(Room.id.in_([r.id for r in rooms])).with_for_update())
+        threads = [threading.Thread(target=request, args=(room.id,)) for room in rooms[1:]]
+        for thread in threads:
+            thread.start()
+        time.sleep(1)
+        blocker.rollback()
+        blocker.close()
+        for thread in threads:
+            thread.join(timeout=20)
+        assert sorted(outcome) == [201, 409, 409, 409, 409]
+    finally:
+        with Session(engine) as cleanup:
+            cleanup.execute(delete(ActivityLog).where(ActivityLog.user_id == user.id))
+            cleanup.execute(delete(Reservation).where(Reservation.user_id == user.id))
+            cleanup.execute(delete(Room).where(Room.id.in_([r.id for r in rooms])))
+            cleanup.execute(delete(User).where(User.id == user.id))
+            cleanup.commit()
 
 
 # --- cancelar e editar ---

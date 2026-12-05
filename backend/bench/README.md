@@ -96,8 +96,10 @@ uv run python -m bench.compare bench/results/antes bench/results/depois
 Em cada nível, cada cenário corre com a API recém-arrancada e com carga crescente: 1, 5, 10, 25, 50,
 75, 100 e 200 pedidos em simultâneo, 6 s por degrau. Pára o cenário quando há falhas (mais de 5%)
 ou o p95 passa dos 5 s. A corrida de reservas envia 10, 50, 100 e 200 pedidos ao mesmo tempo para a
-mesma sala e hora, 20 rondas cada. Os registos de erros do servidor ficam em `results/logs/`
-(fora do git).
+mesma sala e hora, 20 rondas cada. Desde que existem limites por utilizador (até 30 dias de
+antecedência e 10 reservas ativas), a corrida usa a conta de administrador, que está isenta: o que se
+mede é a regra da base de dados contra sobreposições, não esses limites. Os registos de erros do
+servidor ficam em `results/logs/` (fora do git).
 
 O "antes" corresponde ao código do commit `4ed7925`; o "depois", aos commits das três correções.
 

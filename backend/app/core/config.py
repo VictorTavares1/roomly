@@ -50,3 +50,8 @@ ASSISTANT_MAX_CONCURRENT = int(os.getenv("ASSISTANT_MAX_CONCURRENT", "10"))
 # Tempo máximo de cada chamada ao modelo e de uma conversa inteira (vários passos).
 LLM_TIMEOUT_SECONDS = float(os.getenv("LLM_TIMEOUT_SECONDS", "15"))
 ASSISTANT_DEADLINE_SECONDS = float(os.getenv("ASSISTANT_DEADLINE_SECONDS", "40"))
+
+# Limites de reserva (o administrador está isento). Estão descritos no regulamento.
+RESERVATION_MAX_HOURS = float(os.getenv("RESERVATION_MAX_HOURS", "4"))
+RESERVATION_MAX_DAYS_AHEAD = int(os.getenv("RESERVATION_MAX_DAYS_AHEAD", "30"))
+RESERVATION_MAX_ACTIVE = int(os.getenv("RESERVATION_MAX_ACTIVE", "10"))

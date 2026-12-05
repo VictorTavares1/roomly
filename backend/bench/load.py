@@ -145,7 +145,9 @@ async def ramp(args: argparse.Namespace) -> None:
 
 async def race(args: argparse.Namespace) -> None:
     """K pedidos simultâneos para a MESMA sala e hora: tem de passar exactamente um."""
-    headers = await login("user1@bench.test")
+    # Mede a regra da base de dados contra sobreposições, não os limites por utilizador (duração,
+    # antecedência, 10 reservas ativas): por isso usa o admin, que está isento desses limites.
+    headers = await login("admin@bench.test")
     summary = []
     async with httpx.AsyncClient(base_url=BASE, timeout=60) as client:
         for k in args.concurrency:

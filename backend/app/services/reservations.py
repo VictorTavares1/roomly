@@ -6,10 +6,11 @@ O utilizador recebido aqui vem sempre do token, nunca do pedido nem do modelo.
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
+from app.core import config
 from app.core.time import LOCAL_TZ
 from app.models.reservation import Reservation, ReservationStatus
 from app.models.room import Room
@@ -21,6 +22,9 @@ CHANGE_NOTICE = timedelta(minutes=15)  # antecedência para editar ou cancelar
 CHECKIN_BEFORE = timedelta(minutes=5)
 CHECKIN_AFTER = timedelta(minutes=15)
 
+
+# Espaço dos bloqueios por utilizador (pg_advisory_xact_lock com duas chaves).
+QUOTA_LOCK = 1
 
 # Código SQLSTATE do PostgreSQL para "deadlock detected".
 DEADLOCK_DETECTED = "40P01"
@@ -72,6 +76,44 @@ def _check_times(start: datetime, end: datetime) -> None:
         raise ReservationError(400, "A reserva deve ter pelo menos 15 minutos de duração.")
 
 
+def _check_limits(db: Session, user: User, start: datetime, end: datetime, adds_one: bool) -> None:
+    """Duração, antecedência e número de reservas ativas. O administrador está isento.
+
+    É a mesma função para a API e para o assistente (que usa este serviço).
+    """
+    if user.role == UserRole.admin:
+        return
+    if end - start > timedelta(hours=config.RESERVATION_MAX_HOURS):
+        raise ReservationError(
+            400, f"Uma reserva pode durar no máximo {config.RESERVATION_MAX_HOURS:g} horas."
+        )
+    if start > now_utc() + timedelta(days=config.RESERVATION_MAX_DAYS_AHEAD):
+        raise ReservationError(
+            400,
+            f"Só é possível reservar com até {config.RESERVATION_MAX_DAYS_AHEAD} dias "
+            "de antecedência.",
+        )
+    if adds_one:
+        # Bloqueio por utilizador até ao commit: sem ele, dois pedidos simultâneos contavam o
+        # mesmo número de reservas e passavam os dois (é o mesmo padrão do limite de login).
+        db.execute(select(func.pg_advisory_xact_lock(QUOTA_LOCK, user.id)))
+        active = db.scalar(
+            select(func.count())
+            .select_from(Reservation)
+            .where(
+                Reservation.user_id == user.id,
+                Reservation.status != ReservationStatus.cancelada,
+                Reservation.end_time > now_utc(),
+            )
+        )
+        if active >= config.RESERVATION_MAX_ACTIVE:
+            raise ReservationError(
+                409,
+                f"Já tens {config.RESERVATION_MAX_ACTIVE} reservas ativas. "
+                "Cancela uma antes de criares outra.",
+            )
+
+
 def _get_active_room(db: Session, room_id: int) -> Room:
     room = db.get(Room, room_id)
     if room is None or not room.is_active:
@@ -104,6 +146,7 @@ def create_reservation(
     expire_pending(db)  # uma reserva expirada não pode continuar a bloquear a sala
     _check_times(start, end)
     room = _get_active_room(db, room_id)
+    _check_limits(db, user, start, end, adds_one=True)
     reservation = Reservation(
         user_id=user.id, room_id=room.id, start_time=start, end_time=end, purpose=purpose
     )
@@ -143,6 +186,7 @@ def update_reservation(
     reservation = _get_changeable(db, user, reservation_id, "editar")
     _check_times(start, end)
     room = _get_active_room(db, room_id)
+    _check_limits(db, user, start, end, adds_one=False)  # editar não aumenta o número
     reservation.room_id = room.id
     reservation.start_time = start
     reservation.end_time = end
@@ -216,6 +260,12 @@ def confirm_manually(db: Session, admin: User, reservation_id: int) -> None:
         raise ReservationError(400, "Esta reserva já está confirmada.")
     if reservation.status == ReservationStatus.cancelada:
         raise ReservationError(400, "Não é possível confirmar uma reserva cancelada.")
+    # A mesma janela do check-in: confirmar uma reserva futura tirava-lhe a expiração automática.
+    now = now_utc()
+    if not now - CHECKIN_AFTER <= reservation.start_time <= now + CHECKIN_BEFORE:
+        raise ReservationError(
+            400, "Só é possível confirmar entre 5 minutos antes e 15 minutos depois do início."
+        )
     room = db.get(Room, reservation.room_id)
     _confirm(reservation)
     log_activity(
