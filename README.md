@@ -216,6 +216,7 @@ Estes limites são por processo da API (como o resto do tempo real).
 - **Horas:** guardadas com fuso horário; a API recebe e devolve hora de Lisboa.
 - **Migrações com Alembic** (7) e verificação `alembic check` no CI, para a base de dados e os modelos não divergirem.
 - **O utilizador vem sempre do token**, em todos os endpoints.
+- **Erros inesperados não mostram detalhes internos:** a API responde 500 no mesmo formato dos outros erros, com um código; o erro completo fica só no log do servidor, com esse código. A resposta sai com os cabeçalhos CORS, para o frontend a conseguir ler.
 - **Quem vê o quê:** o motivo e o nome de quem reservou só chegam ao próprio e à equipa; os outros recebem só a sala, o horário e o estado (e o ecrã mostra "Ocupado"). Nos reportes, cada professor vê só os seus e a equipa vê todos. A regra está num único sítio ([`services/access.py`](backend/app/services/access.py)) e há um teste que garante que um motivo privado não chega a outro professor por nenhum caminho, assistente incluído.
 
 ---

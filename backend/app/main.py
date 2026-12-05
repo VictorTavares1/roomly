@@ -17,7 +17,7 @@ from app.api import (
     rooms,
     users,
 )
-from app.api.errors import register_error_handlers
+from app.api.errors import CatchUnexpectedErrors, register_error_handlers
 from app.core import config
 from app.core.concurrency import THREADPOOL_SIZE, LimitInFlight
 from app.services.events import Broker
@@ -57,6 +57,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Roomly API", version="0.1.0", lifespan=lifespan)
 app.state.broker = broker
+# O primeiro registado fica mais por dentro: os erros inesperados são apanhados antes do CORS,
+# e a resposta de erro sai com os cabeçalhos CORS, como as outras.
+app.add_middleware(CatchUnexpectedErrors)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,
