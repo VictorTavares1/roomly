@@ -1,7 +1,9 @@
 """Guarda cada caso medido, para uma corrida interrompida (ou travada pelo limite diário do
 Groq) poder continuar de onde ficou, sem repetir nem gastar tokens duas vezes.
 
-Um resultado só é reaproveitado se o modelo, o prompt e os dados forem os mesmos.
+Um resultado só é reaproveitado se o modelo, o prompt, os dados do eval e (em policy e safety)
+o regulamento forem os mesmos (ver run.cache_signature). Outras mudanças de código, como nas
+ferramentas ou na pesquisa, não mudam a chave: depois delas, corre-se com --fresh.
 """
 
 import hashlib

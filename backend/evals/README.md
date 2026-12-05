@@ -34,6 +34,12 @@ uv run python -m evals.run --suite safety    --split test --pace 15
 o limite de texto por minuto obriga a esperar; o sistema repete sozinho os pedidos recusados.
 O conjunto `retrieval` corre no CI a cada alteração e falha se o `hit@3` descer abaixo de 80%.
 
+Cada caso medido fica guardado em `evals/.cache/`: se uma corrida parar (por exemplo, pelo limite
+diário do Groq), a seguinte continua de onde ficou, sem gastar tokens nos casos já medidos. Um
+caso só é reaproveitado se o modelo, o prompt, os dados do eval e, em `policy` e `safety`, o
+regulamento forem os mesmos. Depois de mudar outro código usado pelo assistente (ferramentas,
+pesquisa), corre-se com `--fresh` para medir tudo de novo.
+
 ## Como se evita enganar-se a si próprio
 
 - **`dev` e `test`.** Cada pergunta pertence a um dos dois grupos. O prompt, o peso da pesquisa

@@ -312,6 +312,26 @@ def test_cache_is_discarded_when_the_model_or_prompt_changes(tmp_path, monkeypat
     assert fresh.get("T01") is None
 
 
+def test_the_cache_key_changes_when_the_regulation_changes(tmp_path, monkeypatch):
+    # Sem isto, depois de mudar o regulamento, uma corrida de policy reaproveitava as respostas
+    # medidas com o texto antigo e apresentava-as como novas.
+    from app.services import policies
+    from evals import run
+
+    document = tmp_path / "regulamento.md"
+    monkeypatch.setattr(policies, "default_documents", lambda: [document])
+    suites = ("policy", "safety", "tools")
+
+    document.write_text("## Contas\nPelo menos 6 caracteres.", encoding="utf-8")
+    before = {suite: run.cache_signature(suite, "dados") for suite in suites}
+    document.write_text("## Contas\nPelo menos 15 caracteres.", encoding="utf-8")
+    after = {suite: run.cache_signature(suite, "dados") for suite in suites}
+
+    assert before["policy"] != after["policy"]
+    assert before["safety"] != after["safety"]
+    assert before["tools"] == after["tools"]  # o tools não pesquisa: o regulamento não conta
+
+
 def test_the_tools_suite_skips_cases_already_measured(tmp_path, monkeypatch):
     from datetime import UTC, date, datetime
 

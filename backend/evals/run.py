@@ -22,17 +22,37 @@ def prompt_hash() -> str:
     return hashlib.sha256(build_system_prompt("Ana", fixed).encode()).hexdigest()[:12]
 
 
-def make_cache(args, meta):
+def documents_hash() -> str:
+    """Hash do regulamento: as respostas de policy e safety dependem do que lá está escrito."""
+    from app.services import policies
+
+    digest = hashlib.sha256()
+    for path in policies.default_documents():
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
+def cache_signature(suite: str, dataset_hash: str) -> dict:
+    """O que tem de ser igual para um caso já medido poder ser reaproveitado."""
     from app.core import config
-    from evals.cache import ResultCache
 
     signature = {
-        "suite": args.suite,
-        "dataset": meta["dataset_hash"],
+        "suite": suite,
+        "dataset": dataset_hash,
         "prompt": prompt_hash(),
         "model": config.GROQ_MODEL,
         "embeddings": config.EMBEDDING_MODEL,
     }
+    # O tools só vê a primeira resposta do modelo, sem pesquisar: o regulamento não conta.
+    if suite != "tools":
+        signature["documents"] = documents_hash()
+    return signature
+
+
+def make_cache(args, meta):
+    from evals.cache import ResultCache
+
+    signature = cache_signature(args.suite, meta["dataset_hash"])
     return ResultCache(args.suite, args.split, signature, enabled=not args.fresh)
 
 
