@@ -48,7 +48,7 @@ As capturas usam dados de demonstração (utilizadores e reservas inventados).
 | **Check-in por QR Code** | Cada sala tem um QR Code. A reserva fica confirmada ao fazer check-in na janela permitida; as reservas pendentes expiram. |
 | **Papéis** | Professor, funcionário e administrador, com permissões diferentes (o administrador gere salas, incluindo desativá-las e reativá-las, utilizadores e todas as reservas). |
 | **Reportes de avarias** | Descrição e fotografia opcional; o funcionário marca como resolvido. |
-| **Tempo real** | Duas janelas abertas ficam sincronizadas sem recarregar (Server-Sent Events). |
+| **Tempo real** | Quando os dados mudam, a API avisa as páginas abertas, que se atualizam sem recarregar (Server-Sent Events). |
 | **Dashboard** | Estatísticas de utilização e popularidade das salas. |
 | **Assistente de IA** | Chat que consulta salas, propõe reservas (o utilizador confirma num cartão) e responde sobre o regulamento. Ver abaixo. |
 
@@ -287,7 +287,7 @@ Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não co
 - Os conjuntos de avaliação são **pequenos e escritos pelo próprio autor**, e o regulamento é fictício e curto: medem regressões e comparam versões, não provam desempenho com utilizadores reais.
 - Só se avaliou **um modelo**, no plano gratuito do Groq; não há medições de latência nem de custo por resposta do assistente (os testes de carga cobrem a API, sem o assistente).
 - As listas de utilizadores, reportes e reservas **não têm paginação**, e crescem de forma proporcional aos dados (ver Testes de carga).
-- O check-in por QR com câmara e as definições foram implementados, mas ainda não foram testados no browser com todos os casos.
+- O check-in por QR com câmara, as definições e o tempo real com duas janelas abertas foram implementados (o tempo real tem testes automáticos na API), mas ainda não foram testados no browser com todos os casos.
 - A API tem um endpoint de calendário (`/api/reservations/calendar`) e o frontend tem um componente de calendário, mas nenhuma página o usa ainda.
 
 ---
