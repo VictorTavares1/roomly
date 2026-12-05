@@ -128,15 +128,17 @@ def test_the_prompt_names_weekend_days_correctly():
     assert "domingo-feira" not in prompt
 
 
-def test_the_prompt_gives_the_dates_of_the_next_two_weeks():
+def test_the_prompt_gives_one_date_for_each_day_of_the_next_week():
     # Converter "na terça-feira" numa data é contar dias, e o modelo engana-se nessas contas
-    # (num sábado, deu domingo para "terça-feira"). O prompt traz a tabela feita.
+    # (num sábado, deu domingo para "terça-feira"). O prompt traz a tabela feita. Com duas
+    # semanas, havia duas terças e o modelo perguntava qual: cada dia aparece uma só vez.
     prompt = build_system_prompt("Ana", SATURDAY)
 
     assert "domingo 2026-12-06" in prompt
     assert "terça-feira 2026-12-08" in prompt
-    assert "sábado 2026-12-19" in prompt  # 14 dias depois
-    assert "2026-12-20" not in prompt
+    assert "sábado 2026-12-12" in prompt  # o próximo sábado; hoje é sábado
+    assert "2026-12-13" not in prompt
+    assert prompt.count("terça-feira 2026-") == 1
 
 
 def test_the_dates_in_the_prompt_follow_lisbon_not_utc():

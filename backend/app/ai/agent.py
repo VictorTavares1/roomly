@@ -34,8 +34,9 @@ WEEKDAYS = [
     "domingo",
 ]
 # Converter "na terça-feira" numa data é contar dias, e o modelo engana-se nessas contas.
-# O prompt traz as datas das próximas duas semanas já calculadas: o modelo só as lê.
-CALENDAR_DAYS = 14
+# O prompt traz as datas dos próximos 7 dias já calculadas: o modelo só as lê. Uma semana, e não
+# mais: com duas, havia duas terças-feiras e o modelo perguntava qual era.
+CALENDAR_DAYS = 7
 
 
 def upcoming_days(today: date) -> str:
