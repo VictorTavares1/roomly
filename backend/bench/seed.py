@@ -123,7 +123,9 @@ def main() -> None:
                 """
                 INSERT INTO activity_logs (user_id, action_type, description, created_at)
                 SELECT user_id, 'reserva_pendente', 'Reserva de carga ' || id,
-                       LEAST(start_time - interval '1 day', now())
+                       -- hora distinta em cada registo (o id desempata): sem empates em massa,
+                       -- que não existem num sistema real e distorciam o dashboard
+                       LEAST(start_time - interval '1 day', now()) - id * interval '1 millisecond'
                 FROM reservations
                 """
             )

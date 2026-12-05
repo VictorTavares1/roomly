@@ -7,7 +7,7 @@ Tempo da resposta (mediana, p50) com 1 pedido de cada vez, e pedidos por segundo
 | salas | 9 ms | 50 ms | 233 ms | 210.0 |
 | disponibilidade | 9 ms | 32 ms | 139 ms | 238.6 |
 | calendario_mes | 136 ms | 1076 ms | 5010 ms | 7.4 |
-| dashboard | 18 ms | 52 ms | 200 ms | 133.6 |
+| dashboard | 16 ms | 54 ms | 205 ms | 133.2 |
 | minhas_reservas | 8 ms | 15 ms | 45 ms | 225.9 |
 | reservas_da_sala | 8 ms | 17 ms | 47 ms | 211.1 |
 | utilizadores | 14 ms | 167 ms | 963 ms | 65.8 |

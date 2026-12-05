@@ -1,0 +1,26 @@
+{
+  "data": "2026-12-05 02:03",
+  "base": "http://127.0.0.1:18000",
+  "resultados": [
+    {
+      "pedidos_simultaneos": 10,
+      "rondas": 100,
+      "rondas_com_exatamente_1_aceite": 100,
+      "rondas_com_reserva_duplicada": 0,
+      "respostas": {
+        "409": 900,
+        "201": 100
+      }
+    },
+    {
+      "pedidos_simultaneos": 20,
+      "rondas": 100,
+      "rondas_com_exatamente_1_aceite": 100,
+      "rondas_com_reserva_duplicada": 0,
+      "respostas": {
+        "409": 1900,
+        "201": 100
+      }
+    }
+  ]
+}

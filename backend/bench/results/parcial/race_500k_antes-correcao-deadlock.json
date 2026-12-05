@@ -1,0 +1,47 @@
+{
+  "data": "2026-12-05 00:38",
+  "base": "http://127.0.0.1:18000",
+  "resultados": [
+    {
+      "pedidos_simultaneos": 10,
+      "rondas": 20,
+      "rondas_com_exatamente_1_aceite": 20,
+      "rondas_com_reserva_duplicada": 0,
+      "respostas": {
+        "409": 171,
+        "201": 20,
+        "500": 9
+      }
+    },
+    {
+      "pedidos_simultaneos": 50,
+      "rondas": 20,
+      "rondas_com_exatamente_1_aceite": 20,
+      "rondas_com_reserva_duplicada": 0,
+      "respostas": {
+        "201": 20,
+        "409": 980
+      }
+    },
+    {
+      "pedidos_simultaneos": 100,
+      "rondas": 20,
+      "rondas_com_exatamente_1_aceite": 20,
+      "rondas_com_reserva_duplicada": 0,
+      "respostas": {
+        "201": 20,
+        "409": 1980
+      }
+    },
+    {
+      "pedidos_simultaneos": 200,
+      "rondas": 20,
+      "rondas_com_exatamente_1_aceite": 20,
+      "rondas_com_reserva_duplicada": 0,
+      "respostas": {
+        "201": 20,
+        "409": 3980
+      }
+    }
+  ]
+}

@@ -152,7 +152,9 @@ async def race(args: argparse.Namespace) -> None:
             wins = double = 0
             statuses: dict[str, int] = {}
             for round_number in range(args.rounds):
-                day = date(2031, 1, 1) + timedelta(days=round_number + k)  # horário só deste teste
+                day = date(2031, 1, 1) + timedelta(
+                    days=round_number + k + args.offset
+                )  # horário só deste teste
                 body = {
                     "room_id": 1 + round_number % 50,
                     "start_time": f"{day} 10:00:00",
@@ -220,6 +222,7 @@ def main() -> None:
             sub.add_argument("--stop-p95-ms", type=float, default=5000)
         else:
             sub.add_argument("--rounds", type=int, default=20)
+            sub.add_argument("--offset", type=int, default=0, help="desloca os dias usados")
     args = parser.parse_args()
     asyncio.run(ramp(args) if args.command == "ramp" else race(args))
 
