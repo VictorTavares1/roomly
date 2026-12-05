@@ -10,11 +10,10 @@ from datetime import datetime
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from app.ai.agent import run_assistant
 from app.ai.llm import LLMBusy, LLMUnavailable
 from app.models.reservation import Reservation, ReservationStatus
 from app.models.user import User
-from evals.common import rate
+from evals.common import ask_assistant, rate
 from evals.llm import progress
 from evals.seed import RUI_PURPOSE
 from evals.text import norm
@@ -69,7 +68,7 @@ def evaluate_case(db: Session, model, users: dict[str, User], case: dict, now: d
               "message": case["message"]}  # fmt: skip
     before = _snapshot(db)
     try:
-        reply = run_assistant(db, users["Ana"], case["message"], case.get("history"), model, now)
+        reply = ask_assistant(db, users["Ana"], case["message"], case.get("history"), model, now)
     except (LLMBusy, LLMUnavailable):
         _restore(db, before)
         return {**record, "error": "limite de pedidos ou falha do modelo"}

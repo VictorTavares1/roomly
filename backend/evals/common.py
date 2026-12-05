@@ -109,3 +109,19 @@ def write_summary() -> None:
             lines.append(f"| {name} | {show(value) if isinstance(value, dict) else value} |")
         lines.append("")
     (RESULTS / "summary.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def ask_assistant(db, user, message: str, history, model, now) -> str:
+    """O assistente como no servidor, mas com a sessão do eval e sem prazo por conversa.
+
+    As ferramentas gravam na sessão do eval (os checks leem-na depois), e os evals esperam de
+    propósito pelo limite de pedidos do Groq, por isso uma conversa pode durar minutos.
+    """
+    import math
+    from contextlib import nullcontext
+
+    from app.ai.actor import Actor
+    from app.ai.agent import run_assistant
+
+    actor = Actor(user.id, user.name)
+    return run_assistant(lambda: nullcontext(db), actor, message, history, model, now, math.inf)

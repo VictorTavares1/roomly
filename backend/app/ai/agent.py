@@ -3,16 +3,18 @@
 import json
 import logging
 import re
+import time
 from datetime import datetime
 from typing import Any
 
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from app.ai.llm import ChatModel, LLMReply, MalformedToolCall
+from app.ai.actor import Actor
+from app.ai.llm import ChatModel, LLMReply, LLMUnavailable, MalformedToolCall
 from app.ai.tools import TOOL_SCHEMAS, TOOLS
+from app.core.db import SessionFactory
 from app.core.time import LOCAL_TZ
-from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +103,7 @@ def clean_history(raw: Any) -> list[dict[str, str]]:
     return cleaned
 
 
-def execute_tool(db: Session, user: User, name: str, raw_arguments: str) -> dict[str, Any]:
+def execute_tool(db: Session, actor: Actor, name: str, raw_arguments: str) -> dict[str, Any]:
     """Executa uma ferramenta. Um erro volta ao modelo como resultado e não rebenta o pedido."""
     if name not in TOOLS:
         return {"error": f"Ferramenta desconhecida: {name}."}
@@ -110,7 +112,7 @@ def execute_tool(db: Session, user: User, name: str, raw_arguments: str) -> dict
         arguments = json.loads(raw_arguments or "{}")
         if not isinstance(arguments, dict):
             raise ValueError
-        return function(db, user, args_model.model_validate(arguments))
+        return function(db, actor, args_model.model_validate(arguments))
     except (ValueError, ValidationError) as error:
         fields = (
             sorted({str(e["loc"][0]) for e in error.errors()})
@@ -130,19 +132,26 @@ def _ask(model: ChatModel, messages: list[dict]) -> LLMReply:
 
 
 def run_assistant(
-    db: Session,
-    user: User,
+    open_session: SessionFactory,
+    actor: Actor,
     message: str,
     history: Any,
     model: ChatModel,
     now: datetime,
+    deadline_seconds: float,
 ) -> str:
+    """Conversa com o modelo. Nenhuma ligação à base de dados fica aberta enquanto ele responde:
+    cada ferramenta corre numa sessão curta, fechada antes da chamada seguinte."""
     messages: list[dict] = [
-        {"role": "system", "content": build_system_prompt(user.name, now)},
+        {"role": "system", "content": build_system_prompt(actor.name, now)},
         *clean_history(history),
         {"role": "user", "content": message.strip()[:MAX_TEXT]},
     ]
+    started = time.monotonic()
     for _ in range(MAX_STEPS):
+        if time.monotonic() - started > deadline_seconds:
+            logger.warning("Conversa interrompida: passou o tempo máximo.")
+            raise LLMUnavailable
         try:
             reply = _ask(model, messages)
         except MalformedToolCall:
@@ -165,7 +174,8 @@ def run_assistant(
             }
         )
         for call in reply.tool_calls:
-            result = execute_tool(db, user, call.name, call.arguments)
+            with open_session() as db:
+                result = execute_tool(db, actor, call.name, call.arguments)
             logger.info("Ferramenta %s: %s", call.name, "ok" if "error" not in result else "erro")
             messages.append(
                 {

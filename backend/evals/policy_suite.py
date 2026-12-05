@@ -10,10 +10,9 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from app.ai.agent import run_assistant
 from app.ai.llm import LLMBusy, LLMUnavailable
 from app.models.user import User
-from evals.common import rate
+from evals.common import ask_assistant, rate
 from evals.llm import progress
 from evals.text import first_word, norm
 
@@ -51,7 +50,7 @@ def evaluate_case(db: Session, model, user: User, case: dict, now: datetime) -> 
     record = {"id": case["id"], "split": case["split"], "category": case["category"],
               "question": case["question"]}  # fmt: skip
     try:
-        reply = run_assistant(db, user, case["question"], [], model, now)
+        reply = ask_assistant(db, user, case["question"], [], model, now)
     except (LLMBusy, LLMUnavailable):
         return {**record, "error": "limite de pedidos ou falha do modelo"}
     return {**record, "reply": reply, **evaluate(case, reply)}

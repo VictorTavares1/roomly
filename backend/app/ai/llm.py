@@ -10,6 +10,8 @@ from typing import Protocol
 
 import groq
 
+from app.core import config
+
 logger = logging.getLogger(__name__)
 
 
@@ -48,12 +50,18 @@ class ChatModel(Protocol):
 
 
 class GroqChatModel:
-    def __init__(self, api_key: str, model: str, timeout: float = 20.0) -> None:
+    def __init__(self, api_key: str, model: str, timeout: float | None = None) -> None:
         self.model = model
         # Os modelos de raciocínio (gpt-oss) podem deixar o "pensamento" escapar para a resposta.
         # Reduzir o esforço de raciocínio piorou as ferramentas (5/8 contra 8/8): não se mexe.
         self.extra = {"include_reasoning": False} if model.startswith("openai/gpt-oss") else {}
-        self.client = groq.Groq(api_key=api_key, timeout=timeout, max_retries=1)
+        # Sem repetições automáticas: assim cada chamada dura no máximo o timeout, e o tempo de
+        # uma conversa tem um limite previsível. Quem decide tentar de novo é o utilizador.
+        self.client = groq.Groq(
+            api_key=api_key,
+            timeout=config.LLM_TIMEOUT_SECONDS if timeout is None else timeout,
+            max_retries=0,
+        )
 
     def chat(self, messages: list[dict], tools: list[dict]) -> LLMReply:
         try:
