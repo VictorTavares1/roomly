@@ -5,7 +5,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from pydantic import ValidationError
@@ -24,7 +24,23 @@ MAX_HISTORY = 10
 MAX_TEXT = 1000
 FALLBACK = "Não consegui concluir o pedido. Podes reformulá-lo?"
 
-WEEKDAYS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+WEEKDAYS = [
+    "segunda-feira",
+    "terça-feira",
+    "quarta-feira",
+    "quinta-feira",
+    "sexta-feira",
+    "sábado",
+    "domingo",
+]
+# Converter "na terça-feira" numa data é contar dias, e o modelo engana-se nessas contas.
+# O prompt traz as datas das próximas duas semanas já calculadas: o modelo só as lê.
+CALENDAR_DAYS = 14
+
+
+def upcoming_days(today: date) -> str:
+    days = (today + timedelta(days=offset) for offset in range(1, CALENDAR_DAYS + 1))
+    return ", ".join(f"{WEEKDAYS[day.weekday()]} {day:%Y-%m-%d}" for day in days)
 
 
 def build_system_prompt(user_name: str, now: datetime) -> str:
@@ -32,7 +48,8 @@ def build_system_prompt(user_name: str, now: datetime) -> str:
     return f"""És o assistente de reservas do Roomly e respondes sempre em português de Portugal, \
 de forma curta e simpática, tratando o utilizador por "tu".
 Utilizador: {user_name}
-Agora: {WEEKDAYS[local.weekday()]}-feira, {local:%Y-%m-%d}, {local:%H:%M} (hora de Lisboa).
+Agora: {WEEKDAYS[local.weekday()]}, {local:%Y-%m-%d}, {local:%H:%M} (hora de Lisboa).
+Próximos dias (usa estas datas, não faças contas): {upcoming_days(local.date())}.
 
 O que podes fazer, e só isto:
 - ver que salas estão livres (check_availability);
@@ -49,7 +66,8 @@ informações sobre as salas do Roomly."
 Regras:
 - Não tens ferramenta para cancelar ou editar: indica que o utilizador o faz em "Minhas \
 Reservas".
-- Se faltar a sala, a data, a hora ou o motivo, pergunta. Nunca inventes dados.
+- Se faltar a sala, a data, a hora ou o motivo, pergunta. Nunca inventes dados: se o \
+utilizador não disser o dia, pergunta qual é (não assumas que é hoje).
 - Para QUALQUER pergunta sobre o regulamento ou sobre regras (check-in, prazos, cancelar, \
 alterar, reportes, contas, palavras-passe, bom uso, se o regulamento é real...), chama SEMPRE \
 search_policies antes de responder, mesmo que penses saber a resposta ou que ela não exista. \

@@ -4,7 +4,14 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.ai.agent import FALLBACK, MAX_HISTORY, MAX_STEPS, clean_history, plain_text
+from app.ai.agent import (
+    FALLBACK,
+    MAX_HISTORY,
+    MAX_STEPS,
+    build_system_prompt,
+    clean_history,
+    plain_text,
+)
 from app.ai.limits import SlidingWindowLimiter
 from app.ai.llm import LLMBusy, LLMReply, LLMUnavailable, MalformedToolCall, ToolCall
 from app.api import assistant as assistant_api
@@ -108,6 +115,36 @@ def test_the_prompt_knows_the_user_and_the_current_time(ask):
     assert system["role"] == "system"
     assert "Ana" in system["content"]
     assert datetime.now(UTC).strftime("%Y-%m-%d") in system["content"]
+
+
+SATURDAY = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)  # 10:00 em Lisboa (hora de inverno)
+
+
+def test_the_prompt_names_weekend_days_correctly():
+    prompt = build_system_prompt("Ana", SATURDAY)
+
+    assert "Agora: sábado, 2026-12-05, 10:00" in prompt
+    assert "sábado-feira" not in prompt
+    assert "domingo-feira" not in prompt
+
+
+def test_the_prompt_gives_the_dates_of_the_next_two_weeks():
+    # Converter "na terça-feira" numa data é contar dias, e o modelo engana-se nessas contas
+    # (num sábado, deu domingo para "terça-feira"). O prompt traz a tabela feita.
+    prompt = build_system_prompt("Ana", SATURDAY)
+
+    assert "domingo 2026-12-06" in prompt
+    assert "terça-feira 2026-12-08" in prompt
+    assert "sábado 2026-12-19" in prompt  # 14 dias depois
+    assert "2026-12-20" not in prompt
+
+
+def test_the_dates_in_the_prompt_follow_lisbon_not_utc():
+    # 23:30 UTC no verão já é o dia seguinte em Lisboa (UTC+1).
+    prompt = build_system_prompt("Ana", datetime(2026, 7, 3, 23, 30, tzinfo=UTC))
+
+    assert "Agora: sábado, 2026-07-04, 00:30" in prompt
+    assert "domingo 2026-07-05" in prompt
 
 
 # --- ferramentas ---
