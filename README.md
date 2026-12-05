@@ -211,6 +211,7 @@ Estes limites são por processo da API (como o resto do tempo real).
 - **Limites que aguentam pedidos simultâneos.** O máximo de reservas ativas por pessoa conta-se com um bloqueio por utilizador (`pg_advisory_xact_lock`): sem ele, cinco pedidos ao mesmo tempo passavam todos (há um teste que o reproduz).
 - **Sem reservas sobrepostas, mesmo com pedidos simultâneos.** Uma *exclusion constraint* do PostgreSQL (`tstzrange` + `btree_gist`) impede-as na própria base de dados, em vez de confiar numa verificação na aplicação (que falha em corridas). Há teste de concorrência.
 - **Autenticação:** JWT de 60 minutos, passwords com Argon2, papéis, e limite de 5 tentativas de login por email em 15 minutos (com bloqueio contra pedidos simultâneos).
+- **Palavras-passe como recomenda o NIST (SP 800-63B):** as novas têm pelo menos 15 caracteres, sem regras de composição (uma frase serve, sem números nem símbolos), e são recusadas as comuns e previsíveis: repetições, sequências, "palavra óbvia + números" e uma lista local. A regra está num só sítio ([`services/passwords.py`](backend/app/services/passwords.py)), usado pela API e pela linha de comandos. As contas antigas não são obrigadas a mudar. Mudar o email ou a palavra-passe pede a palavra-passe atual.
 - **Tempo real sem polling agressivo:** *triggers* no PostgreSQL fazem `NOTIFY`; a API faz `LISTEN` e avisa os browsers por SSE (só o nome da tabela, nunca dados). O `EventSource` não consegue enviar cabeçalhos, por isso usa um **bilhete JWT de 30 segundos**, em vez de pôr o token de sessão no URL.
 - **Uploads de imagens:** o servidor escolhe o nome e a extensão, valida o tipo pelos bytes reais do ficheiro e limita o tamanho (5 MB). As fotografias não ficam numa pasta pública: abrem-se por um endpoint com sessão, com a mesma regra de quem pode ver o reporte.
 - **Horas:** guardadas com fuso horário; a API recebe e devolve hora de Lisboa.
@@ -277,6 +278,8 @@ Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não co
 
 - **Um JWT continua válido até expirar**, mesmo depois de logout ou de mudar a password (desativar a conta bloqueia logo). O frontend não renova o token.
 - **O limite de tentativas de login é por email**: permite bloquear a conta de outra pessoa; não há limite por IP.
+- A confirmação da palavra-passe atual (para mudar o email ou a palavra-passe) não tem limite de tentativas, ao contrário do login.
+- A lista de palavras-passe comuns é **local e curta**, escrita à mão; não se consulta uma base de palavras-passe expostas em fugas de dados.
 - Os metadados das fotografias dos reportes (por exemplo, GPS) não são removidos.
 - **Sem `JWT_SECRET` definido**, reiniciar a API invalida as sessões.
 - O tempo real e os limites do assistente (mensagens por utilizador e conversas em simultâneo) assumem **um só processo** da API: com vários, cada um teria a sua contagem.

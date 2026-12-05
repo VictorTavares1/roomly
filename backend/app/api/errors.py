@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.services.passwords import WeakPassword
 from app.services.reservations import ReservationError
 
 logger = logging.getLogger(__name__)
@@ -69,6 +70,11 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ReservationError)
     async def reservation_error(request: Request, exc: ReservationError) -> JSONResponse:
         return error_response(exc.status_code, exc.message)
+
+    @app.exception_handler(WeakPassword)
+    async def weak_password(request: Request, exc: WeakPassword) -> JSONResponse:
+        # A mensagem explica o motivo e nunca inclui a palavra-passe.
+        return error_response(400, str(exc))
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:

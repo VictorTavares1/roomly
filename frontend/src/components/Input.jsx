@@ -8,6 +8,8 @@ export default function Input({
     required = false,
     min,
     max,
+    maxLength,
+    autoComplete,
     className = ""
 }) {
     return (
@@ -34,6 +36,8 @@ export default function Input({
                     required={required}
                     min={min}
                     max={max}
+                    maxLength={maxLength}
+                    autoComplete={autoComplete}
                     lang="pt-PT"
                 />
             </div>
