@@ -61,6 +61,14 @@ mais 200 numa bateria extra com 10 e 20 pedidos simultâneos.
   dados. Mudar isso é uma decisão de produto.
 - **Um só processo da API**: o teto é de cerca de 200 pedidos por segundo nos pedidos leves.
 
+## O assistente sob carga
+
+`bench/run_assistant.sh <nome>` arranca a API real com um LLM falso e lento
+([`fake_llm_app.py`](fake_llm_app.py): só troca o modelo, pela mesma dependência que os testes usam)
+e mede, com 5, 15 e 30 conversas em simultâneo durante 20 s, se `GET /api/rooms` continua a
+responder. Cada nível usa contas diferentes, para o limite de 20 mensagens por utilizador não
+interferir. Resultados em `results/assistente/` e no README da raiz.
+
 ## Erros do próprio teste, corrigidos
 
 - A primeira tentativa de medir foi descartada: um colapso deixava o servidor atolado e

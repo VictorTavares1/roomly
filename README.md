@@ -94,6 +94,7 @@ A API e a base de dados correm no Docker Compose; o Groq é um serviço externo.
 - O histórico enviado pelo browser é limpo: só mensagens `user` e `assistant`, com limite de tamanho. Um `system` falso é descartado.
 - Os resultados das ferramentas são tratados como dados, não como instruções (há um caso de avaliação com texto malicioso escondido numa reserva).
 - Limite de 20 mensagens por 10 minutos por utilizador; falhas do fornecedor (limite de pedidos, indisponibilidade) são tratadas com mensagens claras.
+- Nenhuma ligação à base de dados fica aberta enquanto o modelo responde: a conversa guarda só o id e o nome do utilizador, e cada ferramenta corre numa sessão curta. No máximo 10 conversas em simultâneo (acima disso, 503 imediato), 15 s por chamada ao modelo e 40 s por conversa (ver [Testes de carga](#testes-de-carga)).
 - As respostas passam por um limpador de texto (o modelo escrevia markdown que o chat não renderiza).
 
 ### RAG sobre o regulamento
@@ -173,6 +174,34 @@ O que **não** se corrigiu: as listas sem paginação (com 50 mil utilizadores, 
 1 s), o calendário do mês e a contagem do dashboard sobre todo o histórico. Medido num só portátil,
 com dados sintéticos e uma medição por ponto; método, erros do próprio teste e limitações em
 [`backend/bench/README.md`](backend/bench/README.md).
+
+### O assistente sob carga
+
+Cada conversa espera segundos pelo modelo. Antes, essa espera prendia uma ligação à base de dados,
+e o pool tem 15: bastavam 15 conversas para o resto da API ficar à espera. Medido com o mesmo
+cenário antes e depois da correção (10 mil reservas, um LLM falso que demora 2 s por conversa e
+uma sonda que pede `GET /api/rooms` ao mesmo tempo):
+
+| Conversas em simultâneo | `GET /api/rooms` antes (p50) | depois (p50) | Conversas concluídas em 20 s, antes → depois |
+|---|---|---|---|
+| 5 | 9 ms | 9 ms | 50 → 50 |
+| 15 | **1 815 ms** | 9 ms | 150 → 100 (as restantes recebem 503) |
+| 30 | **1 814 ms** | 10 ms | 165 → 100 (as restantes recebem 503) |
+
+O preço é explícito: o assistente passou a ter um teto de 10 conversas em simultâneo
+(`ASSISTANT_MAX_CONCURRENT`), em vez do teto acidental do pool, e quem passa dele recebe 503 em
+vez de abrandar a aplicação inteira. A conta que impede os recursos de se esgotarem:
+
+- **40 threads** correm o código síncrono do servidor; o assistente ocupa no máximo **10** enquanto
+  espera pelo modelo, e sobram pelo menos 30 para o resto.
+- **15 ligações** à base de dados (5 + 10, espera máxima de 30 s); durante a espera pelo modelo o
+  assistente não ocupa nenhuma.
+- **50 pedidos em curso** no máximo, abaixo de 40 + 15, para as threads e as ligações nunca ficarem
+  à espera umas das outras.
+- Cada chamada ao modelo dura no máximo **15 s** (sem repetições automáticas) e uma conversa no
+  máximo cerca de **55 s** (o prazo de 40 s é verificado antes de cada chamada).
+
+Estes limites são por processo da API (como o resto do tempo real).
 
 ---
 
