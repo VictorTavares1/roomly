@@ -279,7 +279,7 @@ Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não co
 - **O limite de tentativas de login é por email**: permite bloquear a conta de outra pessoa; não há limite por IP.
 - Os metadados das fotografias dos reportes (por exemplo, GPS) não são removidos.
 - **Sem `JWT_SECRET` definido**, reiniciar a API invalida as sessões.
-- O tempo real assume **um só processo** da API.
+- O tempo real e os limites do assistente (mensagens por utilizador e conversas em simultâneo) assumem **um só processo** da API: com vários, cada um teria a sua contagem.
 - O CI não verifica o frontend nem constrói a imagem Docker.
 - Os conjuntos de avaliação são **pequenos e escritos pelo próprio autor**, e o regulamento é fictício e curto: medem regressões e comparam versões, não provam desempenho com utilizadores reais.
 - Só se avaliou **um modelo**, no plano gratuito do Groq; não há medições de latência nem de custo por resposta do assistente (os testes de carga cobrem a API, sem o assistente).

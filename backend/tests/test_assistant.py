@@ -1,4 +1,7 @@
 import json
+import time
+from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -459,6 +462,24 @@ def test_limiter_forgets_old_events():
     assert [limiter.allow(1), limiter.allow(1), limiter.allow(1)] == [True, True, False]
     now[0] = 10.0
     assert limiter.allow(1)
+
+
+def test_the_limiter_holds_with_simultaneous_requests():
+    # Os endpoints correm em várias threads. Entre "contar" e "registar" havia uma janela em
+    # que vários pedidos viam o mesmo lugar livre. Aqui alarga-se essa janela de propósito.
+    class SlowDeque(deque):
+        def __len__(self):
+            size = super().__len__()
+            time.sleep(0.01)  # entre contar e registar, as outras threads correm
+            return size
+
+    limiter = SlidingWindowLimiter(max_events=3, window_seconds=60)
+    limiter.events = defaultdict(SlowDeque)
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        allowed = list(pool.map(lambda _: limiter.allow(1), range(10)))
+
+    assert sum(allowed) == 3
 
 
 def test_the_assistant_has_no_cancel_or_admin_tools():
