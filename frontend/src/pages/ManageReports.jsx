@@ -2,10 +2,43 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { CheckCircle, CheckCircle2, Clock, MapPin, User, Wrench, ImageIcon, X, Search, Loader2, CircleDot, Filter, ChevronDown } from "lucide-react";
 import Pagination from "../components/Pagination";
 import toast from "react-hot-toast";
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 import Layout from "../components/Layout";
 import { reportService } from "../services/api";
 import { useSSE } from "../hooks/useSSE";
+
+// Miniatura da fotografia de um reporte. A imagem precisa do token, por isso é carregada com
+// fetch e mostrada a partir de um blob, que se liberta quando a miniatura sai do ecrã.
+function ReportThumbnail({ reportId, onOpen }) {
+    const [url, setUrl] = useState(null);
+
+    useEffect(() => {
+        let objectUrl = null;
+        let cancelled = false;
+        reportService.getImage(reportId)
+            .then((loaded) => {
+                if (cancelled) URL.revokeObjectURL(loaded);
+                else { objectUrl = loaded; setUrl(loaded); }
+            })
+            .catch(() => { /* fica o ícone */ });
+        return () => {
+            cancelled = true;
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+        };
+    }, [reportId]);
+
+    return (
+        <button
+            type="button"
+            onClick={() => url && onOpen(url)}
+            title="Ver imagem"
+            className="cursor-pointer w-14 h-14 rounded-xl overflow-hidden border border-gray-200 dark:border-slate-600 hover:border-orange-400 dark:hover:border-orange-500 transition-colors shrink-0 flex items-center justify-center"
+        >
+            {url
+                ? <img src={url} alt="Foto do problema" className="w-full h-full object-cover" />
+                : <ImageIcon size={16} className="text-gray-300 dark:text-slate-600" />}
+        </button>
+    );
+}
 
 const STATUS = {
     pendente:  { label: "Pendente",  bg: "bg-amber-50 dark:bg-amber-900/20",     text: "text-amber-700 dark:text-amber-400",     dot: "bg-amber-400",   ring: "ring-amber-200 dark:ring-amber-800" },
@@ -269,15 +302,8 @@ export default function ManageReports() {
 
                                 {/* Imagem + ações */}
                                 <div className="flex items-center gap-3 shrink-0">
-                                    {report.image_path ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => setLightboxUrl(`${API_BASE}/${report.image_path}`)}
-                                            title="Ver imagem"
-                                            className="cursor-pointer w-14 h-14 rounded-xl overflow-hidden border border-gray-200 dark:border-slate-600 hover:border-orange-400 dark:hover:border-orange-500 transition-colors shrink-0"
-                                        >
-                                            <img src={`${API_BASE}/${report.image_path}`} alt="Foto do problema" className="w-full h-full object-cover" />
-                                        </button>
+                                    {report.has_image ? (
+                                        <ReportThumbnail reportId={report.id} onOpen={setLightboxUrl} />
                                     ) : (
                                         <div className="w-14 h-14 rounded-xl border border-dashed border-gray-200 dark:border-slate-700 flex items-center justify-center shrink-0">
                                             <ImageIcon size={16} className="text-gray-300 dark:text-slate-600" />

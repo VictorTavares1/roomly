@@ -192,7 +192,9 @@ export default function ReportIssue() {
     const loadReports = useCallback(async () => {
         try {
             const data = await reportService.getAll();
-            setReports(Array.isArray(data) ? data : []);
+            // A API já só devolve aos professores os seus; a equipa recebe todos, e este separador
+            // mostra só os do próprio (a gestão de todos é na página Manutenção).
+            setReports((Array.isArray(data) ? data : []).filter((r) => r.user_id === user?.id));
         } catch { /* silencioso */ }
         finally { setLoadingReports(false); }
     }, [user]);

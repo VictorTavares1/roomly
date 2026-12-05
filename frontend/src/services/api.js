@@ -130,4 +130,12 @@ export const reportService = {
     return requestFormData("api/reports", fd);
   },
   updateStatus: (id, status) => request("api/reports/status", "PUT", { id, status }),
+  // A fotografia só abre com sessão: pede-se com o token e mostra-se a partir de um blob.
+  getImage: async (id) => {
+    const response = await fetch(`${API_BASE}/api/reports/${id}/image`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    if (!response.ok) throw new Error("Não foi possível carregar a imagem.");
+    return URL.createObjectURL(await response.blob());
+  },
 };

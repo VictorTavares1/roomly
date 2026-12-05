@@ -5,7 +5,6 @@ from contextlib import asynccontextmanager
 import anyio.to_thread
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.api import (
     assistant,
@@ -21,7 +20,6 @@ from app.api import (
 from app.api.errors import register_error_handlers
 from app.core import config
 from app.core.concurrency import THREADPOOL_SIZE, LimitInFlight
-from app.services import uploads
 from app.services.events import Broker
 
 broker = Broker()
@@ -77,12 +75,6 @@ app.include_router(users.router)
 app.include_router(reports.router)
 app.include_router(events.router)
 app.include_router(assistant.router)
-
-# As imagens são públicas (um <img> não envia o token); os nomes são impossíveis de adivinhar.
-uploads.reports_dir().mkdir(parents=True, exist_ok=True)
-app.mount(
-    f"/{uploads.PUBLIC_PREFIX}", StaticFiles(directory=uploads.reports_dir()), name="report-images"
-)
 
 
 @app.middleware("http")

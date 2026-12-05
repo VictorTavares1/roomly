@@ -10,7 +10,9 @@ from pathlib import Path
 from app.core import config
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
-PUBLIC_PREFIX = "uploads/reports"
+# Prefixo do caminho guardado na base de dados. Não é um endereço: as imagens servem-se por
+# /api/reports/{id}/image, com a mesma regra de permissão da lista de reportes.
+STORED_PREFIX = "uploads/reports"
 
 
 class InvalidImage(ValueError):
@@ -35,7 +37,7 @@ def reports_dir() -> Path:
 
 
 def save_report_image(content: bytes) -> str:
-    """Devolve o caminho relativo que o frontend junta ao endereço da API."""
+    """Guarda a imagem e devolve o caminho a gravar no reporte."""
     if len(content) > MAX_IMAGE_BYTES:
         raise InvalidImage("A imagem não pode ultrapassar 5 MB.")
     extension = detect_extension(content)
@@ -44,8 +46,13 @@ def save_report_image(content: bytes) -> str:
     filename = f"{secrets.token_hex(16)}.{extension}"
     reports_dir().mkdir(parents=True, exist_ok=True)
     (reports_dir() / filename).write_bytes(content)
-    return f"{PUBLIC_PREFIX}/{filename}"
+    return f"{STORED_PREFIX}/{filename}"
+
+
+def stored_image(image_path: str) -> Path:
+    """O ficheiro de um caminho guardado (só o nome conta: nada de "../")."""
+    return reports_dir() / Path(image_path).name
 
 
 def delete_report_image(image_path: str) -> None:
-    (reports_dir() / Path(image_path).name).unlink(missing_ok=True)
+    stored_image(image_path).unlink(missing_ok=True)

@@ -181,11 +181,11 @@ com dados sintéticos e uma medição por ponto; método, erros do próprio test
 - **Sem reservas sobrepostas, mesmo com pedidos simultâneos.** Uma *exclusion constraint* do PostgreSQL (`tstzrange` + `btree_gist`) impede-as na própria base de dados, em vez de confiar numa verificação na aplicação (que falha em corridas). Há teste de concorrência.
 - **Autenticação:** JWT de 60 minutos, passwords com Argon2, papéis, e limite de 5 tentativas de login por email em 15 minutos (com bloqueio contra pedidos simultâneos).
 - **Tempo real sem polling agressivo:** *triggers* no PostgreSQL fazem `NOTIFY`; a API faz `LISTEN` e avisa os browsers por SSE (só o nome da tabela, nunca dados). O `EventSource` não consegue enviar cabeçalhos, por isso usa um **bilhete JWT de 30 segundos**, em vez de pôr o token de sessão no URL.
-- **Uploads de imagens:** o servidor escolhe o nome e a extensão, valida o tipo pelos bytes reais do ficheiro e limita o tamanho (5 MB).
+- **Uploads de imagens:** o servidor escolhe o nome e a extensão, valida o tipo pelos bytes reais do ficheiro e limita o tamanho (5 MB). As fotografias não ficam numa pasta pública: abrem-se por um endpoint com sessão, com a mesma regra de quem pode ver o reporte.
 - **Horas:** guardadas com fuso horário; a API recebe e devolve hora de Lisboa.
 - **Migrações com Alembic** (7) e verificação `alembic check` no CI, para a base de dados e os modelos não divergirem.
 - **O utilizador vem sempre do token**, em todos os endpoints.
-- **Quem vê o quê:** o motivo e o nome de quem reservou só chegam ao próprio e à equipa; os outros recebem só a sala, o horário e o estado (e o ecrã mostra "Ocupado"). A regra está num único sítio ([`services/access.py`](backend/app/services/access.py)) e há um teste que garante que um motivo privado não chega a outro professor por nenhum caminho, assistente incluído.
+- **Quem vê o quê:** o motivo e o nome de quem reservou só chegam ao próprio e à equipa; os outros recebem só a sala, o horário e o estado (e o ecrã mostra "Ocupado"). Nos reportes, cada professor vê só os seus e a equipa vê todos. A regra está num único sítio ([`services/access.py`](backend/app/services/access.py)) e há um teste que garante que um motivo privado não chega a outro professor por nenhum caminho, assistente incluído.
 
 ---
 
@@ -239,7 +239,7 @@ Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não co
 
 - **Um JWT continua válido até expirar**, mesmo depois de logout ou de mudar a password (desativar a conta bloqueia logo). O frontend não renova o token.
 - **O limite de tentativas de login é por email**: permite bloquear a conta de outra pessoa; não há limite por IP.
-- **As imagens dos reportes são públicas** para quem tenha o endereço, e os metadados (por exemplo, GPS) não são removidos.
+- Os metadados das fotografias dos reportes (por exemplo, GPS) não são removidos.
 - **Sem `JWT_SECRET` definido**, reiniciar a API invalida as sessões.
 - O tempo real assume **um só processo** da API.
 - O CI não verifica o frontend nem constrói a imagem Docker.

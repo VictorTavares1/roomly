@@ -14,7 +14,7 @@ class ReportOut(BaseModel):
     user_id: int
     room_id: int
     description: str
-    image_path: str | None
+    has_image: bool  # a imagem pede-se a /api/reports/{id}/image
     status: ReportStatus
     created_at: LocalOutput
     user_name: str

@@ -1,6 +1,7 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession, get_current_user, require_roles
@@ -9,7 +10,7 @@ from app.models.room import Room
 from app.models.user import User, UserRole
 from app.schemas.auth import Message
 from app.schemas.reports import ReportOut, ReportStatusUpdate
-from app.services import uploads
+from app.services import access, uploads
 from app.services.activity import log_activity
 
 router = APIRouter(
@@ -19,8 +20,11 @@ router = APIRouter(
 StaffUser = Annotated[User, Depends(require_roles(UserRole.admin, UserRole.funcionario))]
 
 
+IMAGE_TYPES = {"jpg": "image/jpeg", "png": "image/png", "gif": "image/gif", "webp": "image/webp"}
+
+
 @router.get("")
-def list_reports(db: DbSession) -> list[ReportOut]:
+def list_reports(db: DbSession, user: CurrentUser) -> list[ReportOut]:
     query = (
         select(
             *Report.__table__.columns,
@@ -29,9 +33,33 @@ def list_reports(db: DbSession) -> list[ReportOut]:
         )
         .join(User, Report.user_id == User.id)
         .join(Room, Report.room_id == Room.id)
+        .where(*access.report_conditions(user))
         .order_by(Report.id.desc())
     )
-    return [ReportOut(**row) for row in db.execute(query).mappings()]
+    return [
+        ReportOut(**row, has_image=row["image_path"] is not None)
+        for row in db.execute(query).mappings()
+    ]
+
+
+@router.get("/{report_id}/image")
+def report_image(
+    report_id: Annotated[int, Path(gt=0)], db: DbSession, user: CurrentUser
+) -> FileResponse:
+    """A fotografia de um reporte, com a mesma regra de quem pode ver o reporte."""
+    image_path = db.scalar(
+        select(Report.image_path).where(Report.id == report_id, *access.report_conditions(user))
+    )
+    db.close()  # a ligação à base de dados não fica ocupada enquanto o ficheiro é enviado
+    # 404 tanto para "não existe" como para "não é teu": não se revela que o reporte existe.
+    file = uploads.stored_image(image_path) if image_path else None
+    if file is None or not file.is_file():
+        raise HTTPException(404, "Imagem não encontrada.")
+    return FileResponse(
+        file,
+        media_type=IMAGE_TYPES.get(file.suffix.lstrip("."), "application/octet-stream"),
+        headers={"Cache-Control": "private, max-age=300"},
+    )
 
 
 @router.post("", status_code=201)
