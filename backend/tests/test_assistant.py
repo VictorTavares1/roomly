@@ -19,6 +19,7 @@ from app.ai.limits import SlidingWindowLimiter
 from app.ai.llm import LLMBusy, LLMReply, LLMUnavailable, MalformedToolCall, ToolCall
 from app.api import assistant as assistant_api
 from app.core.security import create_access_token
+from app.core.time import LOCAL_TZ
 from app.models.activity_log import ActivityLog
 from app.models.reservation import Reservation, ReservationStatus
 from app.models.room import Room, RoomType
@@ -117,7 +118,8 @@ def test_the_prompt_knows_the_user_and_the_current_time(ask):
     system = model.calls[0][0]
     assert system["role"] == "system"
     assert "Ana" in system["content"]
-    assert datetime.now(UTC).strftime("%Y-%m-%d") in system["content"]
+    # O prompt usa a data de Lisboa: no verão, entre as 23h e a meia-noite UTC já é outro dia.
+    assert datetime.now(LOCAL_TZ).strftime("%Y-%m-%d") in system["content"]
 
 
 SATURDAY = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)  # 10:00 em Lisboa (hora de inverno)
