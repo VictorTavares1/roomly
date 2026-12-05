@@ -32,9 +32,9 @@ export function usePWAInstall() {
             _earlyPrompt = null;
         };
 
+        // O estado inicial já conta com o modo "standalone"; aqui só se guarda a informação.
         if (window.matchMedia("(display-mode: standalone)").matches) {
             localStorage.setItem("pwa_installed", "true");
-            setInstalled(true);
         }
 
         window.addEventListener("beforeinstallprompt", handlePrompt);

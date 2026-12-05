@@ -23,7 +23,14 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // Componentes (nome com maiúscula) usados só em JSX: a regra não vê esse uso. O template já
+      // os ignorava nas variáveis; aqui também nos parâmetros, como em `{ icon: Icon }`.
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^[A-Z_]' }],
+      // Cada contexto exporta o Provider e o hook que o lê; o Fast Refresh lida bem com estes dois.
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['useAuth', 'useTheme'] },
+      ],
     },
   },
 ])

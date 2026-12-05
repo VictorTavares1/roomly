@@ -183,7 +183,7 @@ export default function Rooms() {
                 list.forEach((r) => { map[String(r.id)] = r; });
                 setAvailableIds(ids);
                 setAvailableRoomsMap(map);
-            } catch (err) {
+            } catch {
                 toast.error("Erro ao verificar disponibilidade.");
                 setAvailableIds(null);
                 setAvailableRoomsMap({});
@@ -250,8 +250,6 @@ export default function Rooms() {
             setDetailLoading(false);
         }
     };
-
-    const hasActiveFilters = typeFilter || capacityFilter || stateFilter || availableIds !== null;
 
     const clearFilters = () => {
         setSearchInput("");
@@ -564,7 +562,6 @@ export default function Rooms() {
 
                             const WEEKLY_MAX = 50;
                             const wh = weeklyMap != null ? Math.min((weeklyMap[detailRoom.id] || 0), WEEKLY_MAX) : 0;
-                            const canReserve = status === "DISPONÍVEL";
 
                             return <>
                                 {/* Top bar */}

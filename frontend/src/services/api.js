@@ -4,6 +4,29 @@ function getToken() {
   return localStorage.getItem("roomly_token");
 }
 
+// Lê a resposta da API: sessão expirada leva ao login; {status: "erro"} vira uma exceção.
+async function parseResponse(response) {
+  const text = await response.text();
+
+  if (!text) throw new Error("O servidor respondeu vazio!");
+
+  if (response.status === 401) {
+    localStorage.removeItem("roomly_user");
+    localStorage.removeItem("roomly_token");
+    window.location.href = "/login";
+    throw new Error("Sessão expirada. Faz login novamente.");
+  }
+
+  try {
+    const json = JSON.parse(text);
+    if (json.status === "erro") throw new Error(json.mensagem || "Erro desconhecido do servidor.");
+    return json;
+  } catch (e) {
+    if (e.message && !e.message.includes("JSON")) throw e;
+    throw new Error("Erro ao processar resposta do servidor.");
+  }
+}
+
 async function request(endpoint, method = "GET", data = null) {
   const config = {
     method,
@@ -14,30 +37,8 @@ async function request(endpoint, method = "GET", data = null) {
   if (token) config.headers["Authorization"] = `Bearer ${token}`;
   if (data) config.body = JSON.stringify(data);
 
-  try {
-    const response = await fetch(`${API_BASE}/${endpoint}`, config);
-    const text = await response.text();
-
-    if (!text) throw new Error("O servidor respondeu vazio!");
-
-    if (response.status === 401) {
-      localStorage.removeItem("roomly_user");
-      localStorage.removeItem("roomly_token");
-      window.location.href = "/login";
-      throw new Error("Sessão expirada. Faz login novamente.");
-    }
-
-    try {
-      const json = JSON.parse(text);
-      if (json.status === "erro") throw new Error(json.mensagem || "Erro desconhecido do servidor.");
-      return json;
-    } catch (e) {
-      if (e.message && !e.message.includes("JSON")) throw e;
-      throw new Error("Erro ao processar resposta do servidor.");
-    }
-  } catch (error) {
-    throw error;
-  }
+  const response = await fetch(`${API_BASE}/${endpoint}`, config);
+  return parseResponse(response);
 }
 
 async function requestFormData(endpoint, formData) {
@@ -48,30 +49,8 @@ async function requestFormData(endpoint, formData) {
     body: formData,
   };
 
-  try {
-    const response = await fetch(`${API_BASE}/${endpoint}`, config);
-    const text = await response.text();
-
-    if (!text) throw new Error("O servidor respondeu vazio!");
-
-    if (response.status === 401) {
-      localStorage.removeItem("roomly_user");
-      localStorage.removeItem("roomly_token");
-      window.location.href = "/login";
-      throw new Error("Sessão expirada. Faz login novamente.");
-    }
-
-    try {
-      const json = JSON.parse(text);
-      if (json.status === "erro") throw new Error(json.mensagem || "Erro desconhecido do servidor.");
-      return json;
-    } catch (e) {
-      if (e.message && !e.message.includes("JSON")) throw e;
-      throw new Error("Erro ao processar resposta do servidor.");
-    }
-  } catch (error) {
-    throw error;
-  }
+  const response = await fetch(`${API_BASE}/${endpoint}`, config);
+  return parseResponse(response);
 }
 
 // === SERVIÇOS ===
@@ -92,13 +71,11 @@ export const roomService = {
 };
 
 export const reservationService = {
-  getAll: (page = 1) => request(`api/reservations/all?page=${page}`).then(r => r.data ?? r),
-  getByDate: (date) => request(`api/reservations/by-date?date=${date}`),
-  // As listas de reservas pedem sempre uma janela de datas [start, end), com o fim exclusivo.
-  getCalendarEvents: (start, end) => request(`api/reservations/calendar?start=${start}&end=${end}`),
+  getAll: () => request("api/reservations/all"),
   getMyReservations: () => request("api/reservations/my"),
   create: (data) => request("api/reservations", "POST", data),
   update: (data) => request("api/reservations", "PUT", data),
+  // As listas de reservas pedem sempre uma janela de datas [start, end), com o fim exclusivo.
   getByRoom: (roomId, start, end) =>
     request(`api/reservations/by-room?room_id=${roomId}&start=${start}&end=${end}`),
   cancel: (id) => request("api/reservations", "DELETE", { id }),

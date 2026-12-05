@@ -244,60 +244,16 @@ export default function Navbar() {
         return () => document.removeEventListener("mousedown", handler);
     }, []);
 
-    // Fecha menus ao mudar de rota
-    useEffect(() => {
+    // Fecha os menus ao mudar de rota. Ajusta o estado durante o render (o padrão do React para
+    // "quando uma prop muda"), em vez de um efeito que obrigava a renderizar duas vezes.
+    const [lastPath, setLastPath] = useState(location.pathname);
+    if (location.pathname !== lastPath) {
+        setLastPath(location.pathname);
         setOpenMenu(null);
         setMobileOpen(false);
-    }, [location.pathname]);
+    }
 
     const toggle = (menu) => setOpenMenu((prev) => (prev === menu ? null : menu));
-
-    /* ── sub-componentes ── */
-
-    const DropdownItem = ({ to, icon: Icon, label }) => {
-        const active = location.pathname === to;
-        return (
-            <Link
-                to={to}
-                className={`flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors
-                    ${active
-                        ? "text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-900/20"
-                        : "text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700/60"
-                    }`}
-            >
-                <Icon size={14} className={active ? "text-blue-500" : "text-gray-400 dark:text-slate-500"} />
-                {label}
-            </Link>
-        );
-    };
-
-    const NavMenu = ({ label, menuKey, children }) => {
-        const isOpen = openMenu === menuKey;
-        return (
-            <div className="relative">
-                <button
-                    onClick={() => toggle(menuKey)}
-                    className={`flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-lg transition-colors select-none
-                        ${isOpen
-                            ? "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20"
-                            : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-700/60"
-                        }`}
-                >
-                    {label}
-                    <ChevronDown
-                        size={13}
-                        className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-                    />
-                </button>
-
-                {isOpen && (
-                    <div className="absolute top-full left-0 mt-2 w-52 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-100 dark:border-slate-700 overflow-hidden z-50 animate-fade-in-down py-1">
-                        {children}
-                    </div>
-                )}
-            </div>
-        );
-    };
 
     /* ── JSX ── */
     return (
@@ -318,20 +274,20 @@ export default function Navbar() {
 
                     {/* Desktop nav */}
                     <nav className="hidden md:flex items-center gap-0.5">
-                        <NavMenu label="Principal" menuKey="principal">
+                        <NavMenu label="Principal" isOpen={openMenu === "principal"} onToggle={() => toggle("principal")}>
                             <DropdownItem to="/dashboard" icon={LayoutDashboard} label="Dashboard" />
                             <div className="mx-3 my-1 border-t border-gray-100 dark:border-slate-700" />
                             <DropdownItem to="/rooms" icon={MapPin} label="Ver Salas" />
                             <DropdownItem to="/my-reservations" icon={Calendar} label="Minhas Reservas" />
                         </NavMenu>
 
-                        <NavMenu label="Suporte" menuKey="suporte">
+                        <NavMenu label="Suporte" isOpen={openMenu === "suporte"} onToggle={() => toggle("suporte")}>
                             <DropdownItem to="/report-issue" icon={AlertTriangle} label="Reportar Problema" />
                             <DropdownItem to="/my-reports" icon={ClipboardList} label="Meus Reports" />
                         </NavMenu>
 
                         {isStaff && (
-                            <NavMenu label="Administração" menuKey="admin">
+                            <NavMenu label="Administração" isOpen={openMenu === "admin"} onToggle={() => toggle("admin")}>
                                 <DropdownItem to="/manage-reports" icon={Wrench} label="Gestão de Manutenção" />
                                 {isAdmin && (
                                     <>
@@ -483,6 +439,54 @@ export default function Navbar() {
                 )}
             </header>
         </>
+    );
+}
+
+/* ── sub-componentes (fora do Navbar: definidos lá dentro, eram um componente novo a cada
+   render e o React voltava a montar os menus inteiros) ── */
+
+function DropdownItem({ to, icon: Icon, label }) {
+    const location = useLocation();
+    const active = location.pathname === to;
+    return (
+        <Link
+            to={to}
+            className={`flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors
+                ${active
+                    ? "text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-900/20"
+                    : "text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700/60"
+                }`}
+        >
+            <Icon size={14} className={active ? "text-blue-500" : "text-gray-400 dark:text-slate-500"} />
+            {label}
+        </Link>
+    );
+}
+
+function NavMenu({ label, isOpen, onToggle, children }) {
+    return (
+        <div className="relative">
+            <button
+                onClick={onToggle}
+                className={`flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-lg transition-colors select-none
+                    ${isOpen
+                        ? "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20"
+                        : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-700/60"
+                    }`}
+            >
+                {label}
+                <ChevronDown
+                    size={13}
+                    className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                />
+            </button>
+
+            {isOpen && (
+                <div className="absolute top-full left-0 mt-2 w-52 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-100 dark:border-slate-700 overflow-hidden z-50 animate-fade-in-down py-1">
+                    {children}
+                </div>
+            )}
+        </div>
     );
 }
 

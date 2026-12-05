@@ -217,8 +217,6 @@ function SectionLabel({ label, collapsed }) {
     );
 }
 
-const roleLabel = { admin: "Administrador", funcionario: "Funcionário", professor: "Professor" };
-
 function SidebarContent({ onClose, collapsed, onToggleCollapse, canInstall, canInstallManual, install }) {
     const { user, logout } = useAuth();
     const { theme, toggleTheme } = useTheme();
@@ -408,11 +406,16 @@ export default function Sidebar() {
     const { canInstall, canInstallManual, install } = usePWAInstall();
     const location = useLocation();
 
-    useEffect(() => { setMobileOpen(false); }, [location.pathname]);
+    // Fecha o menu ao mudar de rota (ajuste de estado durante o render, sem efeito).
+    const [lastPath, setLastPath] = useState(location.pathname);
+    if (location.pathname !== lastPath) {
+        setLastPath(location.pathname);
+        setMobileOpen(false);
+    }
 
+    // O estado inicial já lê mq.matches; o efeito só acompanha as mudanças.
     useEffect(() => {
         if (!mq) return;
-        setIsDesktop(mq.matches);
         const handler = (e) => setIsDesktop(e.matches);
         mq.addEventListener("change", handler);
         return () => mq.removeEventListener("change", handler);

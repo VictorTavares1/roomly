@@ -159,8 +159,6 @@ export default function ManageReports() {
         return acc;
     }, {});
 
-    const activeFilterLabel = FILTERS.find(f => f.key === filter)?.label || "Todos";
-
     return (
         <Layout>
             {/* Header */}

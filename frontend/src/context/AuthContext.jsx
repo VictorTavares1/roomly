@@ -1,48 +1,39 @@
-import { createContext, useState, useEffect, useContext } from "react";
+import { createContext, useState, useContext } from "react";
 import { authService } from "../services/api";
 
 const AuthContext = createContext({});
 
-export function AuthProvider({ children }) {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        // Ao abrir a app, verifica se já existe login guardado
-        const storedUser = localStorage.getItem("roomly_user");
-        const storedToken = localStorage.getItem("roomly_token");
-
-        if (storedUser && storedToken) {
-            try {
-                setUser(JSON.parse(storedUser));
-            } catch (error) {
-                console.error("Erro ao ler dados", error);
-                localStorage.removeItem("roomly_user");
-                localStorage.removeItem("roomly_token");
-            }
-        } else {
-            // Se falta um dos dois, limpa ambos
-            localStorage.removeItem("roomly_user");
-            localStorage.removeItem("roomly_token");
+// Ao abrir a app, recupera o login guardado. Corre uma vez, no estado inicial: assim o utilizador
+// é conhecido logo no primeiro render (antes, um efeito preenchia-o e obrigava a um segundo).
+function readStoredUser() {
+    const storedUser = localStorage.getItem("roomly_user");
+    const storedToken = localStorage.getItem("roomly_token");
+    if (storedUser && storedToken) {
+        try {
+            return JSON.parse(storedUser);
+        } catch (error) {
+            console.error("Erro ao ler dados", error);
         }
-        setLoading(false);
-    }, []);
+    }
+    // Se falta um dos dois (ou não se consegue ler), limpa ambos
+    localStorage.removeItem("roomly_user");
+    localStorage.removeItem("roomly_token");
+    return null;
+}
+
+export function AuthProvider({ children }) {
+    const [user, setUser] = useState(readStoredUser);
+    const [loading, setLoading] = useState(false);
 
     const login = async (email, password) => {
-        try {
-            const res = await authService.login(email, password);
-
-            if (res.status === "sucesso" && res.user && res.token) {
-                setUser(res.user);
-                localStorage.setItem("roomly_user", JSON.stringify(res.user));
-                localStorage.setItem("roomly_token", res.token);
-                return true;
-            } else {
-                throw new Error(res.mensagem || "Erro ao entrar");
-            }
-        } catch (error) {
-            throw error;
+        const res = await authService.login(email, password);
+        if (res.status === "sucesso" && res.user && res.token) {
+            setUser(res.user);
+            localStorage.setItem("roomly_user", JSON.stringify(res.user));
+            localStorage.setItem("roomly_token", res.token);
+            return true;
         }
+        throw new Error(res.mensagem || "Erro ao entrar");
     };
 
     const logout = () => {

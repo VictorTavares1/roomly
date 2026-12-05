@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Clock, CalendarX } from "lucide-react";
 import { reservationService } from "../services/api";
 
@@ -24,33 +24,42 @@ function addDays(date, days) {
     return day.toLocaleDateString("sv-SE");
 }
 
+const NO_RESERVATIONS = [];
+
 export default function DayTimeline({ roomId, date, startTime, endTime, onConflict }) {
-    const [reservations, setReservations] = useState([]);
-    const [loading, setLoading] = useState(false);
+    // Guarda as reservas junto com a sala e o dia a que pertencem. "A carregar" e a lista mostrada
+    // derivam disso, em vez de estados que um efeito tinha de pôr a zero antes de cada pedido.
+    const selection = roomId && date ? `${roomId}|${date}` : null;
+    const [loaded, setLoaded] = useState({ selection: null, reservations: NO_RESERVATIONS });
+    const loading = selection !== null && loaded.selection !== selection;
+    const reservations = loaded.selection === selection ? loaded.reservations : NO_RESERVATIONS;
 
     useEffect(() => {
-        if (!roomId || !date) { setReservations([]); return; }
-        setLoading(true);
+        if (!selection) return;
+        let ignore = false; // uma resposta atrasada de outra sala ou dia não substitui a atual
         // O servidor já devolve só as reservas desse dia (e nunca as canceladas).
         reservationService.getByRoom(roomId, date, addDays(date, 1))
-            .then(data => setReservations(Array.isArray(data) ? data : []))
-            .catch(() => setReservations([]))
-            .finally(() => setLoading(false));
-    }, [roomId, date]);
+            .then(data => !ignore && setLoaded({ selection, reservations: Array.isArray(data) ? data : [] }))
+            .catch(() => !ignore && setLoaded({ selection, reservations: [] }));
+        return () => { ignore = true; };
+    }, [selection, roomId, date]);
+
+    // O pai pode passar uma função nova a cada render: lê-se sempre a mais recente, sem a pôr nas
+    // dependências (isso fazia o efeito correr a cada render e entrar em ciclo com o pai).
+    const notifyConflict = useEffectEvent((conflict, list) => onConflict?.(conflict, list));
 
     // Notifica o pai sempre que o estado de conflito muda
     useEffect(() => {
-        if (!onConflict) return;
-        if (!startTime || !endTime || !roomId || !date) { onConflict(false); return; }
+        if (!startTime || !endTime || !roomId || !date) { notifyConflict(false); return; }
         const previewS = toMinutes(startTime);
         const previewE = toMinutes(endTime);
-        if (previewE <= previewS) { onConflict(false); return; }
+        if (previewE <= previewS) { notifyConflict(false); return; }
         const hasConflict = reservations.some(r => {
             const s = toMinutes(r.start_time.slice(11, 16));
             const e = toMinutes(r.end_time.slice(11, 16));
             return previewS < e && previewE > s;
         });
-        onConflict(hasConflict, reservations);
+        notifyConflict(hasConflict, reservations);
     }, [reservations, startTime, endTime, roomId, date]);
 
     const hourLabels = Array.from({ length: TOTAL_HOURS + 1 }, (_, i) => HOUR_START + i);

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Trash2, UserPlus, X, ShieldAlert, Briefcase, BookOpen, RotateCcw, Users, Mail, Lock, Save, User, Search, Filter, ChevronDown } from "lucide-react";
 import Pagination from "../components/Pagination";
 import toast from "react-hot-toast";
@@ -33,15 +33,15 @@ export default function ManageUsers() {
         return () => document.removeEventListener("mousedown", handler);
     }, []);
 
-    useEffect(() => {
-        carregarUsers();
-    }, []);
-
-    const carregarUsers = () => {
+    const carregarUsers = useCallback(() => {
         userService.getAll()
             .then((data) => setUsers(data))
             .catch((err) => console.error(err));
-    };
+    }, []);
+
+    useEffect(() => {
+        carregarUsers();
+    }, [carregarUsers]);
 
     const openCreate = () => {
         setFormData({ name: "", email: "", password: "", role: "professor" });

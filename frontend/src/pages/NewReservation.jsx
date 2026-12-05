@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Calendar, Clock, MapPin, AlignLeft, CheckCircle, CalendarPlus, Users, AlertCircle, Lightbulb, Search, ChevronDown, ChevronLeft } from "lucide-react";
 import toast from "react-hot-toast";
@@ -96,12 +96,17 @@ export default function NewReservation() {
         }
     };
 
+    // As salas carregam uma vez; a escolha da sala por defeito só lê a pré-seleção.
+    const selectDefaultRoom = useEffectEvent((data) => {
+        if (!preselectedRoom && data.length > 0) setRoomId(data[0].id);
+    });
+
     useEffect(() => {
         async function fetchRooms() {
             try {
                 const data = await roomService.getAll();
                 setRooms(data);
-                if (!preselectedRoom && data.length > 0) setRoomId(data[0].id);
+                selectDefaultRoom(data);
             } catch (err) {
                 console.error("Erro ao carregar salas", err);
             }

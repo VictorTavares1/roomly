@@ -7,7 +7,6 @@ import Button from "../components/Button";
 import { userService, authService } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { translateMessage } from "../utils/translations";
-import { getAvatarColors, getInitials } from "../utils/avatar";
 
 export default function Settings() {
     const { user, updateUser } = useAuth();
@@ -79,7 +78,7 @@ export default function Settings() {
             } else {
                 toast.error(translateMessage(res.mensagem) || "Erro ao mudar palavra-passe.");
             }
-        } catch (error) {
+        } catch {
             toast.error("Erro ao mudar palavra-passe.");
         } finally {
             setLoading(false);
