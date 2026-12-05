@@ -24,6 +24,7 @@ ACTION_LABELS = {
     "nova_sala": "Sala criada",
     "alteracao_sala": "Sala atualizada",
     "remocao_sala": "Sala desativada",
+    "reativacao_sala": "Sala reativada",
     "novo_utilizador": "Utilizador criado",
     "alteracao_status": "Estado de conta alterado",
     "alteracao_cargo": "Cargo atualizado",

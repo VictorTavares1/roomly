@@ -166,3 +166,41 @@ def test_update_and_deactivate_room(client, session, headers_for, room):
     assert room.is_active is False  # continua na base de dados
     assert client.get("/api/rooms", headers=headers).json() == []
     assert available(client, headers).json() == []
+
+
+def test_admin_reactivates_a_deactivated_room(client, session, headers_for, room):
+    headers = headers_for(UserRole.admin)
+    client.request("DELETE", "/api/rooms", json={"id": room.id}, headers=headers)
+
+    inactive = client.get("/api/rooms/inactive", headers=headers).json()
+    reactivated = client.put("/api/rooms/reactivate", json={"id": room.id}, headers=headers)
+    again = client.put("/api/rooms/reactivate", json={"id": room.id}, headers=headers)
+
+    assert [r["name"] for r in inactive] == ["Sala 101"]
+    assert "qr_token" not in inactive[0]
+    assert (reactivated.status_code, again.status_code) == (200, 409)
+    assert [r["name"] for r in client.get("/api/rooms", headers=headers).json()] == ["Sala 101"]
+    assert client.get("/api/rooms/inactive", headers=headers).json() == []
+    assert [r["name"] for r in available(client, headers).json()] == ["Sala 101"]
+    logs = session.scalars(select(ActivityLog.action_type)).all()
+    assert logs.count("reativacao_sala") == 1  # a segunda tentativa não regista nada
+
+
+def test_reactivating_an_unknown_room_returns_404(client, headers_for):
+    headers = headers_for(UserRole.admin)
+
+    response = client.put("/api/rooms/reactivate", json={"id": 999}, headers=headers)
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("role", [UserRole.professor, UserRole.funcionario])
+def test_only_admins_see_and_reactivate_deactivated_rooms(client, headers_for, room, role):
+    room.is_active = False
+    headers = headers_for(role)
+
+    listing = client.get("/api/rooms/inactive", headers=headers)
+    reactivation = client.put("/api/rooms/reactivate", json={"id": room.id}, headers=headers)
+
+    assert (listing.status_code, reactivation.status_code) == (403, 403)
+    assert room.is_active is False

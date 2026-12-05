@@ -8,6 +8,7 @@ import { Search, X, Type, Users, Projector, Save,
 import toast from "react-hot-toast";
 import Layout from "../components/Layout";
 import RoomCard from "../components/RoomCard";
+import InactiveRooms from "../components/InactiveRooms";
 import { roomService, reservationService } from "../services/api";
 import { useSSE } from "../hooks/useSSE";
 import { useAuth } from "../context/AuthContext";
@@ -295,26 +296,23 @@ export default function Rooms() {
         toast(
             (t) => (
                 <div className="flex flex-col gap-2">
-                    <p className="font-medium">Tens a certeza que queres remover esta sala?</p>
+                    <p className="font-medium">Tens a certeza que queres desativar esta sala?</p>
+                    <p className="text-xs text-gray-500">Deixa de aparecer para reservas. Podes reativá-la em «Salas desativadas», no fim desta página.</p>
                     <div className="flex gap-2">
                         <button
                             onClick={async () => {
                                 toast.dismiss(t.id);
                                 try {
-                                    const res = await roomService.delete(id);
-                                    if (res.status === "sucesso") {
-                                        setRooms((prev) => prev.filter((s) => s.id !== id));
-                                        toast.success("Sala removida com sucesso!");
-                                    } else {
-                                        toast.error(translateMessage(res.mensagem));
-                                    }
-                                } catch {
-                                    toast.error("Erro ao remover sala.");
+                                    await roomService.delete(id);
+                                    setRooms((prev) => prev.filter((s) => s.id !== id));
+                                    toast.success("Sala desativada.");
+                                } catch (err) {
+                                    toast.error(translateMessage(err.message) || "Erro ao desativar a sala.");
                                 }
                             }}
                             className="px-3 py-1 bg-red-600 text-white rounded-lg text-sm font-bold hover:bg-red-700"
                         >
-                            Remover
+                            Desativar
                         </button>
                         <button
                             onClick={() => toast.dismiss(t.id)}
@@ -516,10 +514,7 @@ export default function Rooms() {
                                     ? (weeklyMap[sala.name] ?? weeklyMap[sala.id] ?? 0)
                                     : null
                             }
-                            isAdmin={isAdmin}
                             onViewDetails={(sala) => openDetailsModal(sala)}
-                            onEdit={() => openEditModal(sala)}
-                            onDelete={() => handleDelete(sala.id)}
                             availabilityDate={availableIds !== null ? dateInput : ""}
                             availabilityStart={availableIds !== null ? startTimeInput : ""}
                             availabilityEnd={availableIds !== null ? endTimeInput : ""}
@@ -532,6 +527,10 @@ export default function Rooms() {
                     <p className="text-sm font-medium text-gray-500 dark:text-slate-400">Nenhuma sala encontrada.</p>
                     <p className="text-xs">Tenta ajustar os filtros ou limpa a pesquisa.</p>
                 </div>
+            )}
+
+            {isAdmin && (
+                <InactiveRooms activeIds={rooms.map((r) => r.id).join(",")} onReactivated={fetchRooms} />
             )}
 
             {/* ── Modal Ver Detalhes ── */}
@@ -664,12 +663,20 @@ export default function Rooms() {
                                     </button>
                                     <div className="flex-1" />
                                     {isAdmin && (
-                                        <button
-                                            onClick={() => { setDetailRoom(null); openEditModal(detailRoom); }}
-                                            className="px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
-                                        >
-                                            Editar Sala
-                                        </button>
+                                        <>
+                                            <button
+                                                onClick={() => { setDetailRoom(null); handleDelete(detailRoom.id); }}
+                                                className="px-4 py-2 text-xs font-semibold rounded-lg border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                            >
+                                                Desativar Sala
+                                            </button>
+                                            <button
+                                                onClick={() => { setDetailRoom(null); openEditModal(detailRoom); }}
+                                                className="px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
+                                            >
+                                                Editar Sala
+                                            </button>
+                                        </>
                                     )}
                                 </div>
                             </>;

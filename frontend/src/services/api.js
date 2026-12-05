@@ -67,6 +67,9 @@ export const roomService = {
   create: (data) => request("api/rooms", "POST", data),
   update: (data) => request("api/rooms", "PUT", data),
   delete: (id) => request("api/rooms", "DELETE", { id }),
+  // Só para o admin: salas desativadas e reativação.
+  getInactive: () => request("api/rooms/inactive"),
+  reactivate: (id) => request("api/rooms/reactivate", "PUT", { id }),
   getQRCodes: () => request("api/rooms/qrcodes"),
 };
 

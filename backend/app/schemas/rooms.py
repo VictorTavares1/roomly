@@ -25,7 +25,9 @@ class RoomUpdate(RoomData):
     id: int = Field(gt=0)
 
 
-class RoomDelete(BaseModel):
+class RoomRef(BaseModel):
+    """Só o id da sala: para desativar e reativar."""
+
     id: int = Field(gt=0)
 
 

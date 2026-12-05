@@ -46,7 +46,7 @@ As capturas usam dados de demonstração (utilizadores e reservas inventados).
 |---|---|
 | **Reservas** | Criar, editar e cancelar reservas; aviso de conflito de horário. Cada reserva dura até 4 h e pode ser feita até 30 dias antes, e cada pessoa tem no máximo 10 ativas (o admin está isento; valores configuráveis). |
 | **Check-in por QR Code** | Cada sala tem um QR Code. A reserva fica confirmada ao fazer check-in na janela permitida; as reservas pendentes expiram. |
-| **Papéis** | Professor, funcionário e administrador, com permissões diferentes (o administrador gere salas, utilizadores e todas as reservas). |
+| **Papéis** | Professor, funcionário e administrador, com permissões diferentes (o administrador gere salas, incluindo desativá-las e reativá-las, utilizadores e todas as reservas). |
 | **Reportes de avarias** | Descrição e fotografia opcional; o funcionário marca como resolvido. |
 | **Tempo real** | Duas janelas abertas ficam sincronizadas sem recarregar (Server-Sent Events). |
 | **Dashboard** | Estatísticas de utilização e popularidade das salas. |

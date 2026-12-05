@@ -12,9 +12,9 @@ from app.schemas.auth import Message
 from app.schemas.rooms import (
     QRCodesResponse,
     RoomData,
-    RoomDelete,
     RoomOut,
     RoomQRCode,
+    RoomRef,
     RoomUpdate,
     RoomWithStatus,
 )
@@ -65,6 +65,13 @@ def room_qrcodes(db: DbSession, user: StaffUser) -> QRCodesResponse:
     return QRCodesResponse(mensagem="OK", rooms=[RoomQRCode.model_validate(r) for r in rooms])
 
 
+@router.get("/inactive")
+def inactive_rooms(db: DbSession, admin: AdminUser) -> list[RoomOut]:
+    """Salas desativadas, para o admin as poder reativar."""
+    rooms = db.scalars(select(Room).where(~Room.is_active).order_by(Room.name)).all()
+    return [RoomOut.model_validate(room) for room in rooms]
+
+
 @router.post("", status_code=201)
 def create_room(data: RoomData, db: DbSession, admin: AdminUser) -> Message:
     db.add(Room(**data.model_dump()))
@@ -84,9 +91,22 @@ def update_room(data: RoomUpdate, db: DbSession, admin: AdminUser) -> Message:
 
 
 @router.delete("")
-def deactivate_room(data: RoomDelete, db: DbSession, admin: AdminUser) -> Message:
+def deactivate_room(data: RoomRef, db: DbSession, admin: AdminUser) -> Message:
     room = get_active_room(db, data.id)
     room.is_active = False  # desativa em vez de apagar, para manter o histórico
     log_activity(db, admin.id, "remocao_sala", f'Sala "{room.name}" desativada')
     db.commit()
     return Message(mensagem="Sala desativada com sucesso!")
+
+
+@router.put("/reactivate")
+def reactivate_room(data: RoomRef, db: DbSession, admin: AdminUser) -> Message:
+    room = db.get(Room, data.id)
+    if room is None:
+        raise HTTPException(404, "Sala não encontrada.")
+    if room.is_active:
+        raise HTTPException(409, "A sala já está ativa.")
+    room.is_active = True
+    log_activity(db, admin.id, "reativacao_sala", f'Sala "{room.name}" reativada')
+    db.commit()
+    return Message(mensagem="Sala reativada com sucesso!")
