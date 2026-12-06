@@ -85,8 +85,9 @@ export default function MyReservations() {
                             } else {
                                 toast.error(res.mensagem || "Erro ao cancelar.");
                             }
-                        } catch {
-                            toast.error("Erro ao cancelar reserva.");
+                        } catch (err) {
+                            // A API explica o motivo (por exemplo, faltam menos de 15 minutos para o início).
+                            toast.error(translateMessage(err.message) || "Erro ao cancelar reserva.");
                         }
                     }} className="px-3 py-1 bg-red-600 text-white rounded-lg text-sm font-bold hover:bg-red-700">
                         Sim, cancelar

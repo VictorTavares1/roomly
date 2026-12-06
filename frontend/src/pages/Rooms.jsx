@@ -191,8 +191,8 @@ export default function Rooms() {
                 list.forEach((r) => { map[String(r.id)] = r; });
                 setAvailableIds(ids);
                 setAvailableRoomsMap(map);
-            } catch {
-                toast.error("Erro ao verificar disponibilidade.");
+            } catch (err) {
+                toast.error(translateMessage(err.message) || "Erro ao verificar disponibilidade.");
                 setAvailableIds(null);
                 setAvailableRoomsMap({});
             } finally {
@@ -232,8 +232,8 @@ export default function Rooms() {
             } else {
                 toast.error(translateMessage(res.mensagem));
             }
-        } catch {
-            toast.error("Erro ao atualizar sala.");
+        } catch (err) {
+            toast.error(translateMessage(err.message) || "Erro ao atualizar sala.");
         } finally {
             setEditLoading(false);
         }

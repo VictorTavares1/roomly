@@ -267,7 +267,10 @@ export default function ReportIssue() {
             } else {
                 toast.error(translateMessage(res.mensagem || "Erro ao enviar report."));
             }
-        } catch { toast.error("Erro ao enviar report."); }
+        } catch (err) {
+            // A API explica o motivo (por exemplo, tipo de ficheiro inválido ou descrição curta).
+            toast.error(translateMessage(err.message) || "Erro ao enviar report.");
+        }
         finally { setSubmitting(false); }
     };
 

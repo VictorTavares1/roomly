@@ -145,7 +145,8 @@ export default function AssistantChat() {
             // O servidor só aceita papel e texto: as propostas nunca voltam no histórico.
             const history = newMessages.slice(1, -1).map(({ role, text }) => ({ role, text }));
             const data = await sendMessage(text, history);
-            addMessage("assistant", data.message || "Ocorreu um erro. Tenta novamente.", data.proposal ?? null);
+            // Num erro da API vem "mensagem" (por exemplo, muitos pedidos seguidos ao modelo).
+            addMessage("assistant", data.message || data.mensagem || "Ocorreu um erro. Tenta novamente.", data.proposal ?? null);
         } catch {
             addMessage("assistant", "Ocorreu um erro. Tenta novamente.");
         } finally {

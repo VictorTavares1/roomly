@@ -101,7 +101,7 @@ export default function ManageUsers() {
             }
         } catch (error) {
             console.error(error);
-            toast.error("Erro ao alterar cargo.");
+            toast.error(translateMessage(error.message) || "Erro ao alterar cargo.");
         }
     };
 

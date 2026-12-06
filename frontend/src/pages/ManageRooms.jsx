@@ -98,8 +98,8 @@ export default function ManageRooms() {
             } else {
                 toast.error(translateMessage(res.mensagem || "Erro ao guardar sala."));
             }
-        } catch {
-            toast.error("Erro ao guardar sala.");
+        } catch (err) {
+            toast.error(translateMessage(err.message) || "Erro ao guardar sala.");
         } finally {
             setSubmitting(false);
         }
