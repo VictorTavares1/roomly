@@ -168,6 +168,46 @@ def test_update_and_deactivate_room(client, session, headers_for, room):
     assert available(client, headers).json() == []
 
 
+@pytest.mark.parametrize(
+    ("starts_in", "status"),
+    [
+        (timedelta(days=1), ReservationStatus.pendente),
+        (timedelta(days=1), ReservationStatus.confirmada),
+        (timedelta(minutes=-30), ReservationStatus.confirmada),  # a decorrer neste momento
+    ],
+)
+def test_a_room_with_open_reservations_is_not_deactivated(
+    client, session, headers_for, room, starts_in, status
+):
+    start = datetime.now(UTC) + starts_in
+    book(session, room, start, start + timedelta(hours=1), status)
+    headers = headers_for(UserRole.admin)
+
+    response = client.request("DELETE", "/api/rooms", json={"id": room.id}, headers=headers)
+
+    assert response.status_code == 409
+    assert "reservas ativas" in response.json()["mensagem"]
+    session.refresh(room)
+    assert room.is_active is True
+    assert "remocao_sala" not in session.scalars(select(ActivityLog.action_type)).all()
+
+
+def test_cancelled_and_finished_reservations_do_not_block_deactivation(
+    client, session, headers_for, room
+):
+    tomorrow = datetime.now(UTC) + timedelta(days=1)
+    book(session, room, tomorrow, tomorrow + timedelta(hours=1), ReservationStatus.cancelada)
+    yesterday = datetime.now(UTC) - timedelta(days=1)
+    book(session, room, yesterday, yesterday + timedelta(hours=1))
+    headers = headers_for(UserRole.admin)
+
+    response = client.request("DELETE", "/api/rooms", json={"id": room.id}, headers=headers)
+
+    assert response.status_code == 200
+    session.refresh(room)
+    assert room.is_active is False
+
+
 def test_admin_reactivates_a_deactivated_room(client, session, headers_for, room):
     headers = headers_for(UserRole.admin)
     client.request("DELETE", "/api/rooms", json={"id": room.id}, headers=headers)

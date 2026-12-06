@@ -2,10 +2,11 @@ import datetime as dt
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.api.deps import DbSession, get_current_user, require_roles
 from app.core.time import local_datetime
+from app.models.reservation import Reservation
 from app.models.room import Room
 from app.models.user import User, UserRole
 from app.schemas.auth import Message
@@ -93,6 +94,19 @@ def update_room(data: RoomUpdate, db: DbSession, admin: AdminUser) -> Message:
 @router.delete("")
 def deactivate_room(data: RoomRef, db: DbSession, admin: AdminUser) -> Message:
     room = get_active_room(db, data.id)
+    # Uma sala desativada deixa de aceitar o check-in por QR: as reservas que ainda estão por
+    # terminar ficariam presas. O administrador cancela-as primeiro, de forma explícita.
+    open_count = db.scalar(
+        select(func.count())
+        .select_from(Reservation)
+        .where(Reservation.room_id == room.id, reservation_service.open_reservations())
+    )
+    if open_count:
+        raise HTTPException(
+            409,
+            f"Esta sala tem reservas ativas ({open_count}). "
+            "Cancela-as em Gerir Reservas antes de a desativar.",
+        )
     room.is_active = False  # desativa em vez de apagar, para manter o histórico
     log_activity(db, admin.id, "remocao_sala", f'Sala "{room.name}" desativada')
     db.commit()

@@ -6,7 +6,7 @@ O utilizador recebido aqui vem sempre do token, nunca do pedido nem do modelo.
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import exists, func, select, update
+from sqlalchemy import ColumnElement, and_, exists, func, select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
@@ -39,6 +39,17 @@ class ReservationError(Exception):
 
 def now_utc() -> datetime:
     return datetime.now(UTC)
+
+
+def open_reservations() -> ColumnElement[bool]:
+    """Condição das reservas "ativas": não canceladas e ainda por terminar.
+
+    Uma só definição, usada no limite de reservas por utilizador e ao desativar uma sala.
+    """
+    return and_(
+        Reservation.status != ReservationStatus.cancelada,
+        Reservation.end_time > now_utc(),
+    )
 
 
 def _hour(value: datetime) -> str:
@@ -100,11 +111,7 @@ def _check_limits(db: Session, user: User, start: datetime, end: datetime, adds_
         active = db.scalar(
             select(func.count())
             .select_from(Reservation)
-            .where(
-                Reservation.user_id == user.id,
-                Reservation.status != ReservationStatus.cancelada,
-                Reservation.end_time > now_utc(),
-            )
+            .where(Reservation.user_id == user.id, open_reservations())
         )
         if active >= config.RESERVATION_MAX_ACTIVE:
             raise ReservationError(
