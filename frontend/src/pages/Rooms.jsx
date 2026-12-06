@@ -98,6 +98,7 @@ export default function Rooms() {
     const [detailRoom, setDetailRoom] = useState(null);
     const [detailReservations, setDetailReservations] = useState([]);
     const [detailLoading, setDetailLoading] = useState(false);
+    const [detailError, setDetailError] = useState(false);
 
     // Filter input state (what's shown in controls)
     const [searchInput, setSearchInput] = useState("");
@@ -242,6 +243,7 @@ export default function Rooms() {
     const openDetailsModal = async (sala) => {
         setDetailRoom(sala);
         setDetailReservations([]);
+        setDetailError(false);
         setDetailLoading(true);
         try {
             // Próximos 7 dias: as listas de reservas pedem sempre uma janela de datas.
@@ -253,7 +255,9 @@ export default function Rooms() {
             );
             setDetailReservations(Array.isArray(res) ? res : []);
         } catch {
+            // Sem isto, uma falha parecia "sala sem reservas" e dava a ideia de que estava livre.
             setDetailReservations([]);
+            setDetailError(true);
         } finally {
             setDetailLoading(false);
         }
@@ -630,6 +634,8 @@ export default function Rooms() {
                                     <p className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-slate-500 mb-3">Próximas Reservas</p>
                                     {detailLoading ? (
                                         <p className="text-sm text-gray-400 dark:text-slate-500">A carregar...</p>
+                                    ) : detailError ? (
+                                        <p className="text-sm text-red-500 dark:text-red-400">Não foi possível carregar as reservas desta sala.</p>
                                     ) : detailReservations.length === 0 ? (
                                         <p className="text-sm text-gray-400 dark:text-slate-500 italic">Sem reservas nos próximos 7 dias.</p>
                                     ) : (

@@ -30,17 +30,19 @@ export default function DayTimeline({ roomId, date, startTime, endTime, onConfli
     // Guarda as reservas junto com a sala e o dia a que pertencem. "A carregar" e a lista mostrada
     // derivam disso, em vez de estados que um efeito tinha de pôr a zero antes de cada pedido.
     const selection = roomId && date ? `${roomId}|${date}` : null;
-    const [loaded, setLoaded] = useState({ selection: null, reservations: NO_RESERVATIONS });
+    const [loaded, setLoaded] = useState({ selection: null, reservations: NO_RESERVATIONS, failed: false });
     const loading = selection !== null && loaded.selection !== selection;
     const reservations = loaded.selection === selection ? loaded.reservations : NO_RESERVATIONS;
+    // Sem isto, um pedido falhado parecia "dia livre". O servidor recusa sobreposições na mesma.
+    const failed = loaded.selection === selection && loaded.failed;
 
     useEffect(() => {
         if (!selection) return;
         let ignore = false; // uma resposta atrasada de outra sala ou dia não substitui a atual
         // O servidor já devolve só as reservas desse dia (e nunca as canceladas).
         reservationService.getByRoom(roomId, date, addDays(date, 1))
-            .then(data => !ignore && setLoaded({ selection, reservations: Array.isArray(data) ? data : [] }))
-            .catch(() => !ignore && setLoaded({ selection, reservations: [] }));
+            .then(data => !ignore && setLoaded({ selection, reservations: Array.isArray(data) ? data : [], failed: false }))
+            .catch(() => !ignore && setLoaded({ selection, reservations: [], failed: true }));
         return () => { ignore = true; };
     }, [selection, roomId, date]);
 
@@ -90,6 +92,9 @@ export default function DayTimeline({ roomId, date, startTime, endTime, onConfli
                 </div>
                 {loading && (
                     <span className="text-xs text-gray-400 dark:text-slate-500 animate-pulse">A carregar...</span>
+                )}
+                {failed && (
+                    <span className="text-xs text-red-500 dark:text-red-400">Não foi possível carregar a ocupação.</span>
                 )}
             </div>
 
