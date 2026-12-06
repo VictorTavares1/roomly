@@ -38,6 +38,13 @@ function computeWeeklyHoursMap(reservations) {
     return map;
 }
 
+// As horas guardam-se pelo nome da sala (é o que as reservas trazem). O cartão e a ficha da sala
+// usam esta função, para mostrarem sempre o mesmo número. Devolve null enquanto carrega.
+function weeklyHoursOf(weeklyMap, room) {
+    if (weeklyMap == null) return null;
+    return weeklyMap[room.name] ?? weeklyMap[room.id] ?? 0;
+}
+
 function getRoomStatus(room) {
     if (!room.status) return "DISPONÍVEL";
     const s = room.status.toLowerCase();
@@ -509,11 +516,7 @@ export default function Rooms() {
                         <RoomCard
                             key={sala.id}
                             room={availableIds !== null && availableRoomsMap[String(sala.id)] ? availableRoomsMap[String(sala.id)] : sala}
-                            weeklyHours={
-                                weeklyMap != null
-                                    ? (weeklyMap[sala.name] ?? weeklyMap[sala.id] ?? 0)
-                                    : null
-                            }
+                            weeklyHours={weeklyHoursOf(weeklyMap, sala)}
                             onViewDetails={(sala) => openDetailsModal(sala)}
                             availabilityDate={availableIds !== null ? dateInput : ""}
                             availabilityStart={availableIds !== null ? startTimeInput : ""}
@@ -560,7 +563,7 @@ export default function Rooms() {
                             else if (nameLower.includes("lab") || nameLower.includes("inform") || nameLower.includes("quím")) { TypeIcon = Monitor; typeBg = "bg-cyan-800"; typeLabel = "Laboratório"; }
 
                             const WEEKLY_MAX = 50;
-                            const wh = weeklyMap != null ? Math.min((weeklyMap[detailRoom.id] || 0), WEEKLY_MAX) : 0;
+                            const wh = Math.min(weeklyHoursOf(weeklyMap, detailRoom) ?? 0, WEEKLY_MAX);
 
                             return <>
                                 {/* Top bar */}
