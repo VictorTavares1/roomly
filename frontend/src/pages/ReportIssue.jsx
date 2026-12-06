@@ -258,7 +258,7 @@ export default function ReportIssue() {
         if (description.trim().length < 10) { toast.error("A descrição deve ter pelo menos 10 caracteres."); return; }
         setSubmitting(true);
         try {
-            const res = await reportService.create({ user_id: user.id, room_id: selectedRoom, description: description.trim(), image });
+            const res = await reportService.create({ room_id: selectedRoom, description: description.trim(), image });
             if (res.status === "sucesso") {
                 toast.success("Problema reportado! A equipa técnica foi notificada.");
                 setSelectedRoom(""); setDescription(""); clearImage();

@@ -100,10 +100,10 @@ export const dashboardService = {
 
 export const reportService = {
   getAll: () => request("api/reports"),
-  create: ({ room_id, title, description, image }) => {
+  // O utilizador vem do token: não se envia id de utilizador (o servidor ignorava-o).
+  create: ({ room_id, description, image }) => {
     const fd = new FormData();
     if (room_id) fd.append("room_id", room_id);
-    fd.append("title", title || "");
     fd.append("description", description);
     if (image) fd.append("image", image);
     return requestFormData("api/reports", fd);
