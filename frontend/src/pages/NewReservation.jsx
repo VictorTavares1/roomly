@@ -9,7 +9,6 @@ import DayTimeline from "../components/DayTimeline";
 import { roomService, reservationService } from "../services/api";
 import TimeSelect from "../components/TimeSelect";
 import DateSelect from "../components/DateSelect";
-import { useAuth } from "../context/AuthContext";
 import { translateMessage } from "../utils/translations";
 
 function toMinutes(t) {
@@ -54,7 +53,6 @@ function findAlternativeSlots(reservations, wantedStart, wantedEnd, maxSuggestio
 }
 
 export default function NewReservation() {
-    const { user } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -155,7 +153,6 @@ export default function NewReservation() {
             const endFull = `${date} ${endTime}:00`;
 
             await reservationService.create({
-                user_id: user.id,
                 rooms_id: roomId,
                 start_time: startFull,
                 end_time: endFull,
