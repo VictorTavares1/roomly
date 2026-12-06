@@ -290,7 +290,7 @@ Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não co
 - Só se avaliou **um modelo**, no plano gratuito do Groq; não há medições de latência nem de custo por resposta do assistente (os testes de carga cobrem a API, sem o assistente).
 - As listas de utilizadores, reportes e reservas **não têm paginação**, e crescem de forma proporcional aos dados (ver Testes de carga).
 - O check-in por QR com câmara, as definições e o tempo real com duas janelas abertas foram implementados (o tempo real tem testes automáticos na API), mas ainda não foram testados no browser com todos os casos.
-- A API tem um endpoint de calendário (`/api/reservations/calendar`) e o frontend tem um componente de calendário, mas nenhuma página o usa ainda.
+- A API tem um endpoint de calendário (`/api/reservations/calendar`), mas o frontend não tem nenhuma página que o use.
 
 ---
 
