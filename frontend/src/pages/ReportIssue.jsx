@@ -387,9 +387,9 @@ export default function ReportIssue() {
                                             </div>
                                             <div className="text-center">
                                                 <p className="text-sm font-medium text-gray-500 dark:text-slate-400">Clica para anexar uma foto</p>
-                                                <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">JPG, PNG ou WebP · máx. 5 MB</p>
+                                                <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">JPG, PNG, WebP ou GIF · máx. 5 MB</p>
                                             </div>
-                                            <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleImageChange} />
+                                            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={handleImageChange} />
                                         </label>
                                     )}
                                 </div>
