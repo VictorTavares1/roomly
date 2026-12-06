@@ -57,12 +57,16 @@ def session(engine):
 @pytest.fixture
 def client(session):
     """Cliente HTTP da API que usa a sessão isolada do teste."""
+    from contextlib import nullcontext
+
     from fastapi.testclient import TestClient
 
-    from app.core.db import get_db
+    from app.core.db import get_db, get_session_factory
     from app.main import app
 
     app.dependency_overrides[get_db] = lambda: session
+    # As sessões curtas do assistente usam a mesma sessão isolada (e não a fecham).
+    app.dependency_overrides[get_session_factory] = lambda: lambda: nullcontext(session)
     yield TestClient(app)
     app.dependency_overrides.clear()
 

@@ -55,11 +55,21 @@ mais 200 numa bateria extra com 10 e 20 pedidos simultâneos.
 - **As listas sem paginação** (utilizadores, reportes, todas as reservas) crescem de forma
   proporcional aos dados: com 50 mil utilizadores, a lista demora cerca de 1 s. Corrigir exige
   alterar a API e o frontend.
-- **O calendário** do mês devolve todas as reservas do mês (5 s a 500 mil reservas, nos dados
-  sintéticos). O frontend atual não o usa.
+- **O calendário** passou a exigir uma janela de datas (no máximo 62 dias, fase 2), mas devolve
+  todas as reservas dessa janela: nos dados sintéticos, um mês tem 250 mil. O frontend não o usa.
+  O cenário "reservas de uma sala" também passou a pedir um só dia (antes, as próximas 50), por
+  isso os números desse cenário não se comparam com os anteriores.
 - **O dashboard** conta as reservas de todo o histórico: melhorou pouco e continua a crescer com os
   dados. Mudar isso é uma decisão de produto.
 - **Um só processo da API**: o teto é de cerca de 200 pedidos por segundo nos pedidos leves.
+
+## O assistente sob carga
+
+`bench/run_assistant.sh <nome>` arranca a API real com um LLM falso e lento
+([`fake_llm_app.py`](fake_llm_app.py): só troca o modelo, pela mesma dependência que os testes usam)
+e mede, com 5, 15 e 30 conversas em simultâneo durante 20 s, se `GET /api/rooms` continua a
+responder. Cada nível usa contas diferentes, para o limite de 20 mensagens por utilizador não
+interferir. Resultados em `results/assistente/` e no README da raiz.
 
 ## Erros do próprio teste, corrigidos
 
@@ -88,8 +98,10 @@ uv run python -m bench.compare bench/results/antes bench/results/depois
 Em cada nível, cada cenário corre com a API recém-arrancada e com carga crescente: 1, 5, 10, 25, 50,
 75, 100 e 200 pedidos em simultâneo, 6 s por degrau. Pára o cenário quando há falhas (mais de 5%)
 ou o p95 passa dos 5 s. A corrida de reservas envia 10, 50, 100 e 200 pedidos ao mesmo tempo para a
-mesma sala e hora, 20 rondas cada. Os registos de erros do servidor ficam em `results/logs/`
-(fora do git).
+mesma sala e hora, 20 rondas cada. Desde que existem limites por utilizador (até 30 dias de
+antecedência e 10 reservas ativas), a corrida usa a conta de administrador, que está isenta: o que se
+mede é a regra da base de dados contra sobreposições, não esses limites. Os registos de erros do
+servidor ficam em `results/logs/` (fora do git).
 
 O "antes" corresponde ao código do commit `4ed7925`; o "depois", aos commits das três correções.
 

@@ -55,6 +55,16 @@ class ReservationPeriod(BaseModel):
     end_time: LocalOutput
 
 
+class ReservationPublic(BaseModel):
+    """Uma reserva de outra pessoa: só a sala, o horário e o estado (sem motivo nem quem)."""
+
+    room_id: int
+    room_name: str
+    start_time: LocalOutput
+    end_time: LocalOutput
+    status: ReservationStatus
+
+
 class CalendarEvent(ReservationPeriod):
     room_name: str
     user_name: str

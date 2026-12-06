@@ -45,7 +45,7 @@ def test_create_and_list_a_report_without_image(client, headers_for, room):
     assert create(client, headers, room.id).status_code == 201
 
     report = client.get("/api/reports", headers=headers).json()[0]
-    assert (report["status"], report["image_path"]) == ("pendente", None)
+    assert (report["status"], report["has_image"]) == ("pendente", False)
     assert (report["room_name"], report["user_name"]) == ("Sala 101", "professor")
     assert len(report["created_at"]) == len("2030-07-08 12:00:00")
 
@@ -141,3 +141,70 @@ def test_only_staff_change_report_status(client, session, headers_for, room, rol
 def test_reports_require_a_session(client, room):
     assert client.get("/api/reports").status_code == 401
     assert create(client, {}, room.id).status_code == 401
+
+
+# --- quem vê o quê (D2) ---
+
+
+@pytest.fixture
+def people(session):
+    """Dois professores, um funcionário e um admin, com os respetivos cabeçalhos."""
+    from app.core.security import create_access_token
+    from app.models.user import User
+
+    def person(name, role):
+        user = User(name=name, email=f"{name}@example.com", password_hash="x", role=role)
+        session.add(user)
+        session.commit()
+        return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+
+    return {
+        "ana": person("ana", UserRole.professor),
+        "rui": person("rui", UserRole.professor),
+        "funcionário": person("func", UserRole.funcionario),
+        "admin": person("chefe", UserRole.admin),
+    }
+
+
+def test_professors_only_see_their_own_reports(client, room, people):
+    create(client, people["ana"], room.id, description="Avaria reportada pela Ana.")
+    create(client, people["rui"], room.id, description="Avaria reportada pelo Rui.")
+
+    body = client.get("/api/reports", headers=people["ana"]).json()
+
+    assert [r["description"] for r in body] == ["Avaria reportada pela Ana."]
+
+
+@pytest.mark.parametrize("viewer", ["funcionário", "admin"])
+def test_staff_see_every_report(client, room, people, viewer):
+    create(client, people["ana"], room.id)
+    create(client, people["rui"], room.id)
+
+    assert len(client.get("/api/reports", headers=people[viewer]).json()) == 2
+
+
+@pytest.mark.parametrize(
+    ("viewer", "expected"),
+    [("ana", 200), ("funcionário", 200), ("admin", 200), ("rui", 404), (None, 401)],
+)
+def test_a_report_photo_is_only_shown_to_its_author_and_staff(
+    client, session, room, people, viewer, expected
+):
+    create(client, people["ana"], room.id, image=("foto.png", PNG, "image/png"))
+    report_id = session.scalars(select(Report.id)).one()
+
+    response = client.get(f"/api/reports/{report_id}/image", headers=people.get(viewer, {}))
+
+    assert response.status_code == expected
+    if expected == 200:
+        assert response.content == PNG
+        assert response.headers["content-type"] == "image/png"
+
+
+def test_report_photos_are_not_served_as_public_files():
+    # Uma pasta montada como ficheiros estáticos abre sem sessão para quem souber o endereço.
+    from starlette.staticfiles import StaticFiles
+
+    from app.main import app
+
+    assert [r.path for r in app.routes if isinstance(getattr(r, "app", None), StaticFiles)] == []

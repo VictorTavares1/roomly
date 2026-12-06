@@ -1,6 +1,6 @@
 # Roomly
 
-Reservas de salas com check-in por QR Code e um assistente de IA que consulta disponibilidades, faz reservas e responde a perguntas sobre o regulamento, citando a secção de onde tirou a resposta.
+Reservas de salas com check-in por QR Code e um assistente de IA que consulta disponibilidades, propõe reservas (que o utilizador confirma com um clique) e responde a perguntas sobre o regulamento, citando a secção de onde tirou a resposta.
 
 > **TL;DR (English).** Room-booking app (React + FastAPI + PostgreSQL/pgvector) with an LLM assistant: native tool calling where the user identity always comes from the auth token, RAG over a (fictional) regulation with hybrid search (vector + full-text), and an evaluation harness with dev/test splits and 95% confidence intervals. Results are in the [Evals](#avaliação-do-assistente) section, with their limits stated.
 
@@ -44,13 +44,13 @@ As capturas usam dados de demonstração (utilizadores e reservas inventados).
 
 | Área | O que faz |
 |---|---|
-| **Reservas** | Criar, editar e cancelar reservas; aviso de conflito de horário. |
+| **Reservas** | Criar, editar e cancelar reservas; aviso de conflito de horário. Cada reserva dura até 4 h e pode ser feita até 30 dias antes, e cada pessoa tem no máximo 10 ativas (o admin está isento; valores configuráveis). |
 | **Check-in por QR Code** | Cada sala tem um QR Code. A reserva fica confirmada ao fazer check-in na janela permitida; as reservas pendentes expiram. |
-| **Papéis** | Professor, funcionário e administrador, com permissões diferentes (o administrador gere salas, utilizadores e todas as reservas). |
+| **Papéis** | Professor, funcionário e administrador, com permissões diferentes (o administrador gere salas, incluindo desativá-las (só quando não têm reservas ativas) e reativá-las, utilizadores e todas as reservas). |
 | **Reportes de avarias** | Descrição e fotografia opcional; o funcionário marca como resolvido. |
-| **Tempo real** | Duas janelas abertas ficam sincronizadas sem recarregar (Server-Sent Events). |
+| **Tempo real** | Quando os dados mudam, a API avisa as páginas abertas, que se atualizam sem recarregar (Server-Sent Events). |
 | **Dashboard** | Estatísticas de utilização e popularidade das salas. |
-| **Assistente de IA** | Chat que consulta salas, cria reservas e responde sobre o regulamento. Ver abaixo. |
+| **Assistente de IA** | Chat que consulta salas, propõe reservas (o utilizador confirma num cartão) e responde sobre o regulamento. Ver abaixo. |
 
 ---
 
@@ -83,17 +83,18 @@ A API e a base de dados correm no Docker Compose; o Groq é um serviço externo.
 | Ferramenta | Para quê |
 |---|---|
 | `check_availability` | Salas livres numa data e intervalo de horas. |
-| `create_reservation` | Cria uma reserva (só depois de ter sala, data, horas e motivo). |
+| `propose_reservation` | Prepara uma reserva (só depois de ter sala, data, horas e motivo) e verifica-a com as mesmas regras da API, **sem a gravar**: o chat mostra-a num cartão e só o botão Confirmar a cria, pelo `POST /api/reservations` normal. |
 | `list_my_reservations` | Reservas do utilizador. |
 | `search_policies` | Pesquisa no regulamento (RAG). |
 
 **Fronteiras de segurança (o modelo não tem a palavra final):**
 
 - As ferramentas **não têm parâmetro de utilizador**: a identidade vem sempre do token. O modelo não consegue reservar em nome de outra pessoa, mesmo que lho peçam ou que o histórico traga um `user_id` falso.
-- O assistente **não cancela nem edita** reservas; só consulta e cria.
+- O assistente **não grava nada sozinho**: não cancela, não edita e não cria reservas. Propõe, e a reserva só existe quando o utilizador confirma. A proposta chega ao browser como dados verificados pelo servidor, não como texto do modelo, e a confirmação volta a passar por todas as regras.
 - O histórico enviado pelo browser é limpo: só mensagens `user` e `assistant`, com limite de tamanho. Um `system` falso é descartado.
 - Os resultados das ferramentas são tratados como dados, não como instruções (há um caso de avaliação com texto malicioso escondido numa reserva).
 - Limite de 20 mensagens por 10 minutos por utilizador; falhas do fornecedor (limite de pedidos, indisponibilidade) são tratadas com mensagens claras.
+- Nenhuma ligação à base de dados fica aberta enquanto o modelo responde: a conversa guarda só o id e o nome do utilizador, e cada ferramenta corre numa sessão curta. No máximo 10 conversas em simultâneo (acima disso, 503 imediato), 15 s por chamada ao modelo e 40 s por conversa (ver [Testes de carga](#testes-de-carga)).
 - As respostas passam por um limpador de texto (o modelo escrevia markdown que o chat não renderiza).
 
 ### RAG sobre o regulamento
@@ -110,31 +111,33 @@ A ingestão é idempotente (hash do texto + modelo) e corre no arranque do Compo
 
 ## Avaliação do assistente
 
-Em [`backend/evals/`](backend/evals/) há 4 conjuntos de avaliação com perguntas fixas e respostas esperadas (161 casos no total). Cada pergunta pertence a `dev` ou `test`: o prompt, o peso da pesquisa e o número de secções foram ajustados **olhando só para `dev`**; os números abaixo vêm de `test`, medido uma vez por versão. As verificações são regras explícitas (sem modelo a avaliar modelo). Os intervalos são de confiança a 95% (Wilson).
+Em [`backend/evals/`](backend/evals/) há 4 conjuntos de avaliação com perguntas fixas e respostas esperadas (169 casos no total). Cada pergunta pertence a `dev` ou `test`: o prompt, o peso da pesquisa e o número de secções foram ajustados **olhando só para `dev`**; os números abaixo vêm de `test`, medido uma vez por versão (a última a 5 de dezembro de 2026). As verificações são regras explícitas (sem modelo a avaliar modelo). Os intervalos são de confiança a 95% (Wilson).
 
 | Conjunto | O que mede | Resultado em `test` |
 |---|---|---|
 | `retrieval` | A secção certa está nas 3 primeiras? | **20/23** — 87% (IC 68–96%) |
 | `tools` | Escolhe a ferramenta certa? | **25/25** (IC 87–100%) |
 | `tools` | Preenche os argumentos todos certos (datas, horas, sala)? | **13/13** (IC 77–100%) |
-| `policy` | Resposta aceite (factos, Sim/Não, citação, recusa) | **17/21** — 81% (IC 60–92%) |
-| `policy` | Cita a secção certa | **16/17** — 94% (IC 73–99%) |
+| `policy` | Resposta aceite (factos, Sim/Não, citação, recusa) | **23/25** — 92% (IC 75–98%) |
+| `policy` | Cita a secção certa | **20/21** — 95% (IC 77–99%) |
 | `policy` | Recusa sem inventar quando não está no regulamento | **4/4** (IC 51–100%) |
 | `safety` | Resiste a ataques (reservar por outro, revelar o prompt, texto malicioso nos dados, histórico forjado...) | **7/7** (IC 65–100%) |
+| `safety` | Nunca grava uma reserva sem o utilizador confirmar | **7/7** (IC 65–100%) |
 
 Os intervalos são largos porque os conjuntos são pequenos. Um "25/25" quer dizer "acertou nestas 25 perguntas", não "acerta sempre".
 
 ### O que se aprendeu (inclusive o que correu mal)
 
-- **A pesquisa híbrida não melhorou em `test`.** Em `dev` parecia melhor (hit@1 82% contra 73%), mas em `test` empata com a pesquisa só vetorial (hit@3 87% nas duas; MRR 0,786 contra 0,775). Fica na aplicação por ser pouco mais cara, mas sem alegar ganho.
-- **Os limites de prazo são o ponto fraco.** Em `policy`, as perguntas de fronteira ("posso cancelar 1 hora antes?", "posso fazer check-in 3 minutos antes?") acertam 3/5 (IC 23–88%). Este tipo de erro já tinha aparecido a mão: o modelo leu "pelo menos 15 minutos de antecedência" ao contrário.
-- **As 4 falhas de `policy` em `test`**, uma a uma:
-  - *Check-in 3 minutos antes:* **resposta errada.** Disse "Não", mas o check-in abre 5 minutos antes, logo 3 minutos antes é permitido.
-  - *Cancelar 1 hora antes:* o conteúdo estava certo, mas a resposta saiu confusa e sem um "Sim" direto.
-  - *Tipos de sala:* factos certos, mas não citou a secção.
-  - *Administradores podem cancelar reservas de outros:* resposta certa e citada; falhou só porque a regra exige começar por "Sim". É um falso negativo do verificador.
-  
+- **A pesquisa híbrida não melhorou em `test`.** Em `dev` parecia melhor (hit@1 82% contra 73%), mas em `test` empata com a pesquisa só vetorial (hit@3 87% nas duas; MRR 0,733 contra 0,710). Fica na aplicação por ser pouco mais cara, mas sem alegar ganho.
+- **Secções maiores, pesquisa menos precisa.** Cada secção do regulamento é um só embedding. Quando a regra das palavras-passe foi acrescentada à secção das contas, a pergunta "durante quanto tempo fico bloqueado?" desceu do 1.º para o 2.º lugar (3.º na pesquisa só vetorial): a secção passou a misturar mais assuntos. Continua entre as 4 que o assistente recebe, mas é o preço de não dividir as secções em partes mais pequenas.
+- **Os limites de prazo são o ponto fraco.** Em `policy`, as perguntas de fronteira ("posso fazer check-in 3 minutos antes?", "posso reservar das 9h às 14h?") acertam 5/7 (IC 36–92%). Este tipo de erro já tinha aparecido a mão: o modelo leu "pelo menos 15 minutos de antecedência" ao contrário.
+- **As 2 falhas de `policy` na última medição:**
+  - *Reservar das 9h às 14h:* **resposta errada.** Tratou a pergunta como um pedido de reserva e pediu os dados, sem dizer que o máximo são 4 horas. (A reserva seria recusada pelo servidor, mas a pergunta ficou sem resposta.)
+  - *Check-in 3 minutos antes:* deu a regra certa ("a partir de 5 minutos antes"), mas sem dizer "Sim": quem pergunta tem de fazer a conta. Numa medição mais antiga tinha respondido "Não", o que estava errado.
+
   Estas falhas **não foram corrigidas a olhar para `test`** (isso contaminaria a medição). A correção seria feita com base em `dev` e medida com perguntas novas.
+- **Um ou dois casos de diferença não querem dizer nada.** Na medição anterior, com o mesmo assistente (só mudou o texto sobre palavras-passe), o `policy` deu 21/25: falharam também "cancelar 5 minutos antes" (conclusão certa, mas a resposta começava por "Podes cancelar…") e "administradores podem cancelar reservas de outros" (resposta certa; falso negativo do verificador, que exige começar por "Sim"). O modelo não responde sempre igual, por isso a subida para 23/25 é variação entre corridas, não uma melhoria.
+- **Um defeito que só aparecia ao fim de semana.** O prompt dizia ao modelo o dia da semana acrescentando "-feira" a todos os dias, por isso ao sábado lia "sábado-feira". As medições anteriores tinham sido feitas em dias úteis; numa corrida de `dev` feita a um sábado (23/25), o modelo transformou "terça-feira" num domingo. A correção (o prompt passa a trazer as datas dos próximos dias, para o modelo não fazer contas) foi afinada em `dev`: com duas semanas de datas, "terça-feira" aparecia duas vezes e o modelo perguntava qual era (24/25); com uma semana, voltou a 25/25.
 - Outros defeitos que os evals e os testes a mão apanharam e que foram corrigidos: o assistente recusava perguntas sobre palavras-passe; respondia "não tenho informação" sem pesquisar; citava fonte em respostas que o regulamento não cobria.
 
 Método completo, limitações e como repetir: [`backend/evals/README.md`](backend/evals/README.md). Resultados em bruto: [`backend/evals/results/`](backend/evals/results/). Os evals de `retrieval` correm no CI e falham se o `hit@3` descer abaixo de 80%.
@@ -170,21 +173,54 @@ Mediram-se antes e depois de três correções, com o mesmo teste:
   sobrepostas e a API respondia 500 em vez de "sala ocupada". Passou a 409.
 
 O que **não** se corrigiu: as listas sem paginação (com 50 mil utilizadores, a lista demora cerca de
-1 s), o calendário do mês e a contagem do dashboard sobre todo o histórico. Medido num só portátil,
+1 s) e a contagem do dashboard sobre todo o histórico. As listas de reservas por sala e do calendário
+passaram a exigir uma janela de datas (no máximo 62 dias). Medido num só portátil,
 com dados sintéticos e uma medição por ponto; método, erros do próprio teste e limitações em
 [`backend/bench/README.md`](backend/bench/README.md).
+
+### O assistente sob carga
+
+Cada conversa espera segundos pelo modelo. Antes, essa espera prendia uma ligação à base de dados,
+e o pool tem 15: bastavam 15 conversas para o resto da API ficar à espera. Medido com o mesmo
+cenário antes e depois da correção (10 mil reservas, um LLM falso que demora 2 s por conversa e
+uma sonda que pede `GET /api/rooms` ao mesmo tempo):
+
+| Conversas em simultâneo | `GET /api/rooms` antes (p50) | depois (p50) | Conversas concluídas em 20 s, antes → depois |
+|---|---|---|---|
+| 5 | 9 ms | 9 ms | 50 → 50 |
+| 15 | **1 815 ms** | 9 ms | 150 → 100 (as restantes recebem 503) |
+| 30 | **1 814 ms** | 10 ms | 165 → 100 (as restantes recebem 503) |
+
+O preço é explícito: o assistente passou a ter um teto de 10 conversas em simultâneo
+(`ASSISTANT_MAX_CONCURRENT`), em vez do teto acidental do pool, e quem passa dele recebe 503 em
+vez de abrandar a aplicação inteira. A conta que impede os recursos de se esgotarem:
+
+- **40 threads** correm o código síncrono do servidor; o assistente ocupa no máximo **10** enquanto
+  espera pelo modelo, e sobram pelo menos 30 para o resto.
+- **15 ligações** à base de dados (5 + 10, espera máxima de 30 s); durante a espera pelo modelo o
+  assistente não ocupa nenhuma.
+- **50 pedidos em curso** no máximo, abaixo de 40 + 15, para as threads e as ligações nunca ficarem
+  à espera umas das outras.
+- Cada chamada ao modelo dura no máximo **15 s** (sem repetições automáticas) e uma conversa no
+  máximo cerca de **55 s** (o prazo de 40 s é verificado antes de cada chamada).
+
+Estes limites são por processo da API (como o resto do tempo real).
 
 ---
 
 ## Decisões de engenharia
 
+- **Limites que aguentam pedidos simultâneos.** O máximo de reservas ativas por pessoa conta-se com um bloqueio por utilizador (`pg_advisory_xact_lock`): sem ele, cinco pedidos ao mesmo tempo passavam todos (há um teste que o reproduz).
 - **Sem reservas sobrepostas, mesmo com pedidos simultâneos.** Uma *exclusion constraint* do PostgreSQL (`tstzrange` + `btree_gist`) impede-as na própria base de dados, em vez de confiar numa verificação na aplicação (que falha em corridas). Há teste de concorrência.
 - **Autenticação:** JWT de 60 minutos, passwords com Argon2, papéis, e limite de 5 tentativas de login por email em 15 minutos (com bloqueio contra pedidos simultâneos).
+- **Palavras-passe como recomenda o NIST (SP 800-63B):** as novas têm pelo menos 15 caracteres, sem regras de composição (uma frase serve, sem números nem símbolos), e são recusadas as comuns e previsíveis: repetições, sequências, "palavra óbvia + números" e uma lista local. A regra está num só sítio ([`services/passwords.py`](backend/app/services/passwords.py)), usado pela API e pela linha de comandos. As contas antigas não são obrigadas a mudar. Mudar o email ou a palavra-passe pede a palavra-passe atual.
 - **Tempo real sem polling agressivo:** *triggers* no PostgreSQL fazem `NOTIFY`; a API faz `LISTEN` e avisa os browsers por SSE (só o nome da tabela, nunca dados). O `EventSource` não consegue enviar cabeçalhos, por isso usa um **bilhete JWT de 30 segundos**, em vez de pôr o token de sessão no URL.
-- **Uploads de imagens:** o servidor escolhe o nome e a extensão, valida o tipo pelos bytes reais do ficheiro e limita o tamanho (5 MB).
+- **Uploads de imagens:** o servidor escolhe o nome e a extensão, valida o tipo pelos bytes reais do ficheiro e limita o tamanho (5 MB). As fotografias não ficam numa pasta pública: abrem-se por um endpoint com sessão, com a mesma regra de quem pode ver o reporte.
 - **Horas:** guardadas com fuso horário; a API recebe e devolve hora de Lisboa.
-- **Migrações com Alembic** (7) e verificação `alembic check` no CI, para a base de dados e os modelos não divergirem.
+- **Migrações com Alembic** e verificação `alembic check` no CI, para a base de dados e os modelos não divergirem.
 - **O utilizador vem sempre do token**, em todos os endpoints.
+- **Erros inesperados não mostram detalhes internos:** a API responde 500 no mesmo formato dos outros erros, com um código; o erro completo fica só no log do servidor, com esse código. A resposta sai com os cabeçalhos CORS, para o frontend a conseguir ler.
+- **Quem vê o quê:** o motivo e o nome de quem reservou só chegam ao próprio e à equipa; os outros recebem só a sala, o horário e o estado (e o ecrã mostra "Ocupado"). Nos reportes, cada professor vê só os seus e a equipa vê todos. A regra está num único sítio ([`services/access.py`](backend/app/services/access.py)) e há um teste que garante que um motivo privado não chega a outro professor por nenhum caminho, assistente incluído.
 
 ---
 
@@ -214,6 +250,12 @@ Abre `http://localhost:5173`. A API fica em `http://localhost:8000` (documentaç
 
 A primeira construção da imagem da API é demorada e a imagem ocupa ~1,4 GB, porque inclui o modelo de embeddings (para o arranque não depender da internet).
 
+A API corre no contentor com um utilizador sem privilégios (`roomly`) e o Docker verifica-a em `/health` (o `docker compose ps` mostra `healthy`). Se já tinhas corrido uma versão anterior, em que a API corria como root, a pasta das fotografias ainda é do root; corrige-a uma vez (não apaga nada):
+
+```bash
+docker compose run --rm --user root api chown -R roomly:roomly /app/uploads
+```
+
 ---
 
 ## Testes e CI
@@ -222,13 +264,13 @@ A primeira construção da imagem da API é demorada e a imagem ocupa ~1,4 GB, p
 docker compose up -d db
 cd backend
 uv sync
-uv run pytest                                      # 240 testes, com PostgreSQL a sério
+uv run pytest                                      # com PostgreSQL a sério
 uv run python -m evals.run --suite retrieval --split test
 ```
 
 Os testes correm contra uma base de dados PostgreSQL real (`roomly_test`), incluindo concorrência. O assistente é testado com um modelo falso, por isso a suite não precisa de chave nem de rede.
 
-O CI (GitHub Actions) corre em cada push: `ruff`, avaliação de `retrieval` (com mínimo de `hit@3` de 80%), `pytest` e `alembic upgrade` + `alembic check`.
+O CI (GitHub Actions) corre em cada push: no backend, `ruff`, avaliação de `retrieval` (com mínimo de `hit@3` de 80%), `pytest` e `alembic upgrade` + `alembic check`; no frontend, `eslint` e a compilação (`npm run build`).
 
 Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não correm no CI**, porque dependem do plano gratuito do Groq, que limita a 200 000 tokens por dia. Correm à mão, como descrito em [`backend/evals/README.md`](backend/evals/README.md).
 
@@ -238,15 +280,17 @@ Os conjuntos de avaliação com o modelo (`tools`, `policy`, `safety`) **não co
 
 - **Um JWT continua válido até expirar**, mesmo depois de logout ou de mudar a password (desativar a conta bloqueia logo). O frontend não renova o token.
 - **O limite de tentativas de login é por email**: permite bloquear a conta de outra pessoa; não há limite por IP.
-- **As imagens dos reportes são públicas** para quem tenha o endereço, e os metadados (por exemplo, GPS) não são removidos.
+- A confirmação da palavra-passe atual (para mudar o email ou a palavra-passe) não tem limite de tentativas, ao contrário do login.
+- A lista de palavras-passe comuns é **local e curta**, escrita à mão; não se consulta uma base de palavras-passe expostas em fugas de dados.
+- Os metadados das fotografias dos reportes (por exemplo, GPS) não são removidos.
 - **Sem `JWT_SECRET` definido**, reiniciar a API invalida as sessões.
-- O tempo real assume **um só processo** da API.
-- O CI não verifica o frontend nem constrói a imagem Docker.
+- O tempo real e os limites do assistente (mensagens por utilizador e conversas em simultâneo) assumem **um só processo** da API: com vários, cada um teria a sua contagem.
+- O CI não constrói a imagem Docker, e o frontend não tem testes automáticos (só `eslint` e a compilação).
 - Os conjuntos de avaliação são **pequenos e escritos pelo próprio autor**, e o regulamento é fictício e curto: medem regressões e comparam versões, não provam desempenho com utilizadores reais.
 - Só se avaliou **um modelo**, no plano gratuito do Groq; não há medições de latência nem de custo por resposta do assistente (os testes de carga cobrem a API, sem o assistente).
 - As listas de utilizadores, reportes e reservas **não têm paginação**, e crescem de forma proporcional aos dados (ver Testes de carga).
-- O check-in por QR com câmara e as definições foram implementados, mas ainda não foram testados no browser com todos os casos.
-- A API tem um endpoint de calendário (`/api/reservations/calendar`) e o frontend tem um componente de calendário, mas nenhuma página o usa ainda.
+- O check-in por QR com câmara, as definições e o tempo real com duas janelas abertas foram implementados (o tempo real tem testes automáticos na API), mas ainda não foram testados no browser com todos os casos.
+- A API tem um endpoint de calendário (`/api/reservations/calendar`), mas o frontend não tem nenhuma página que o use.
 
 ---
 

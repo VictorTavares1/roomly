@@ -31,14 +31,15 @@ class LimitInFlight:
     inteira acabar (incluindo o fecho da sessão da base de dados), e não só até aos cabeçalhos.
     """
 
-    def __init__(self, app, limit: int = MAX_IN_FLIGHT, exclude_prefixes: tuple[str, ...] = ()):
+    def __init__(self, app, limit: int = MAX_IN_FLIGHT, exclude_paths: tuple[str, ...] = ()):
         self.app = app
         self.semaphore = asyncio.Semaphore(limit)
-        self.exclude_prefixes = exclude_prefixes
+        # Caminhos exatos, e não prefixos: "/api/events/ticket" é um pedido normal e conta.
+        self.exclude_paths = frozenset(exclude_paths)
 
     async def __call__(self, scope, receive, send):
         # As ligações SSE ficam abertas muito tempo: não podem ocupar lugares neste limite.
-        if scope["type"] != "http" or scope["path"].startswith(self.exclude_prefixes):
+        if scope["type"] != "http" or scope["path"] in self.exclude_paths:
             await self.app(scope, receive, send)
             return
         async with self.semaphore:

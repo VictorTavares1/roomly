@@ -7,7 +7,7 @@ import Button from "../components/Button";
 import { userService, authService } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { translateMessage } from "../utils/translations";
-import { getAvatarColors, getInitials } from "../utils/avatar";
+import { PASSWORD_HINT, PASSWORD_MAX_LENGTH, passwordLengthError } from "../utils/passwords";
 
 export default function Settings() {
     const { user, updateUser } = useAuth();
@@ -15,6 +15,7 @@ export default function Settings() {
     const [activeTab, setActiveTab] = useState("profile");
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
+    const [profilePassword, setProfilePassword] = useState("");
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -27,28 +28,25 @@ export default function Settings() {
         }
     }, [user]);
 
+    // O email serve para entrar na conta: para o mudar, o servidor pede a palavra-passe atual.
+    const emailChanged = Boolean(user) && email.trim().toLowerCase() !== (user.email || "").toLowerCase();
+
     const handleUpdateProfile = async (e) => {
         e.preventDefault();
         setLoading(true);
 
         try {
             const res = await userService.updateProfile({
-                id: user.id,
-                name: name,
-                email: email
+                name,
+                email,
+                ...(emailChanged && { current_password: profilePassword }),
             });
-
-            if (res.status === "sucesso") {
-                toast.success("Perfil atualizado com sucesso!");
-                if (res.user) {
-                    updateUser(res.user);
-                }
-            } else {
-                toast.error(translateMessage(res.mensagem) || "Erro ao atualizar perfil.");
-            }
+            toast.success("Perfil atualizado com sucesso!");
+            setProfilePassword("");
+            if (res.user) updateUser(res.user);
         } catch (error) {
-            console.error(error);
-            toast.error("Erro ao atualizar perfil.");
+            // A API explica o motivo (ex.: falta a palavra-passe atual, email em uso).
+            toast.error(translateMessage(error.message) || "Erro ao atualizar perfil.");
         } finally {
             setLoading(false);
         }
@@ -56,31 +54,30 @@ export default function Settings() {
 
     const handleUpdatePassword = async (e) => {
         e.preventDefault();
-        setLoading(true);
 
         if (newPassword !== confirmPassword) {
             toast.error("As novas palavras-passe não coincidem!");
-            setLoading(false);
+            return;
+        }
+        const passwordError = passwordLengthError(newPassword);
+        if (passwordError) {
+            toast.error(passwordError);
             return;
         }
 
+        setLoading(true);
         try {
-            const res = await authService.updatePassword({
-                user_id: user.id,
+            await authService.updatePassword({
                 current_password: currentPassword,
                 new_password: newPassword
             });
-
-            if (res.status === "sucesso") {
-                toast.success("Palavra-passe alterada! Por favor entra novamente.");
-                setCurrentPassword("");
-                setNewPassword("");
-                setConfirmPassword("");
-            } else {
-                toast.error(translateMessage(res.mensagem) || "Erro ao mudar palavra-passe.");
-            }
+            toast.success("Palavra-passe alterada!");
+            setCurrentPassword("");
+            setNewPassword("");
+            setConfirmPassword("");
         } catch (error) {
-            toast.error("Erro ao mudar palavra-passe.");
+            // A API explica o motivo (ex.: palavra-passe atual errada, nova demasiado comum).
+            toast.error(translateMessage(error.message) || "Erro ao mudar palavra-passe.");
         } finally {
             setLoading(false);
         }
@@ -129,6 +126,18 @@ export default function Settings() {
                             <form onSubmit={handleUpdateProfile} className="space-y-6 max-w-lg">
                                 <Input label="Nome de Exibição" value={name} onChange={setName} icon={User} />
                                 <Input label="Email" type="email" value={email} onChange={setEmail} icon={User} />
+                                {emailChanged && (
+                                    <Input
+                                        label="Palavra-passe atual (para mudar o email)"
+                                        type="password"
+                                        value={profilePassword}
+                                        onChange={setProfilePassword}
+                                        icon={Lock}
+                                        maxLength={PASSWORD_MAX_LENGTH}
+                                        autoComplete="current-password"
+                                        required
+                                    />
+                                )}
                                 <div className="pt-4">
                                     <Button type="submit" variant="primary" isLoading={loading}>
                                         <Save size={18} /> Guardar Alterações
@@ -142,13 +151,13 @@ export default function Settings() {
                     {activeTab === "security" && (
                         <div className="animate-fadeIn">
                             <h2 className="text-xl font-bold text-gray-800 dark:text-slate-200 mb-2">Alterar Palavra-passe</h2>
-                            <p className="text-gray-500 dark:text-slate-400 mb-8 text-sm">Escolhe uma palavra-passe forte.</p>
+                            <p className="text-gray-500 dark:text-slate-400 mb-8 text-sm">{PASSWORD_HINT}</p>
 
                             <form onSubmit={handleUpdatePassword} className="space-y-6 max-w-lg">
-                                <Input label="Palavra-passe Atual" type="password" value={currentPassword} onChange={setCurrentPassword} icon={Lock} required />
+                                <Input label="Palavra-passe Atual" type="password" value={currentPassword} onChange={setCurrentPassword} icon={Lock} maxLength={PASSWORD_MAX_LENGTH} autoComplete="current-password" required />
                                 <hr className="border-gray-100 dark:border-slate-700" />
-                                <Input label="Nova Palavra-passe" type="password" value={newPassword} onChange={setNewPassword} icon={Shield} required />
-                                <Input label="Confirmar Nova Palavra-passe" type="password" value={confirmPassword} onChange={setConfirmPassword} icon={Shield} required />
+                                <Input label="Nova Palavra-passe" type="password" value={newPassword} onChange={setNewPassword} icon={Shield} maxLength={PASSWORD_MAX_LENGTH} autoComplete="new-password" required />
+                                <Input label="Confirmar Nova Palavra-passe" type="password" value={confirmPassword} onChange={setConfirmPassword} icon={Shield} maxLength={PASSWORD_MAX_LENGTH} autoComplete="new-password" required />
                                 <Button type="submit" variant="primary" isLoading={loading} className="mt-4 w-full">
                                     Atualizar Palavra-passe
                                 </Button>

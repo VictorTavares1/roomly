@@ -1,7 +1,7 @@
 """Ferramentas que o assistente pode usar.
 
-O utilizador é sempre o do token, passado pelo servidor: o modelo não tem nenhum
-parâmetro de utilizador e, se inventar um, é ignorado.
+O utilizador é sempre o do token, passado pelo servidor (como Actor: só id e nome): o modelo
+não tem nenhum parâmetro de utilizador e, se inventar um, é ignorado.
 """
 
 import datetime as dt
@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.actor import Actor
 from app.ai.embeddings import get_embedder
 from app.core.time import format_local, local_datetime
 from app.models.reservation import Reservation, ReservationStatus
@@ -32,7 +33,7 @@ class CheckAvailabilityArgs(BaseModel):
     room_type: RoomType | None = None
 
 
-class CreateReservationArgs(BaseModel):
+class ProposeReservationArgs(BaseModel):
     model_config = ConfigDict(extra="ignore")  # um "user_id" inventado é descartado aqui
 
     room_id: int = Field(gt=0)
@@ -56,7 +57,7 @@ def _interval(args) -> tuple[dt.datetime, dt.datetime]:
     return local_datetime(args.date, args.start_time), local_datetime(args.date, args.end_time)
 
 
-def check_availability(db: Session, user: User, args: CheckAvailabilityArgs) -> dict[str, Any]:
+def check_availability(db: Session, actor: Actor, args: CheckAvailabilityArgs) -> dict[str, Any]:
     start, end = _interval(args)
     if end <= start:
         return {"error": "A hora de fim tem de ser depois da hora de início."}
@@ -84,35 +85,42 @@ def check_availability(db: Session, user: User, args: CheckAvailabilityArgs) -> 
     }
 
 
-def create_reservation(db: Session, user: User, args: CreateReservationArgs) -> dict[str, Any]:
+def propose_reservation(db: Session, actor: Actor, args: ProposeReservationArgs) -> dict[str, Any]:
+    """Valida a reserva com as regras de sempre e devolve uma proposta. Não grava nada.
+
+    A proposta segue para o browser como dados (não como texto do modelo) e só passa a reserva
+    quando o utilizador carrega em Confirmar, que chama o POST /api/reservations normal.
+    """
     start, end = _interval(args)
+    user = db.get(User, actor.id)  # o serviço de reservas recebe sempre a conta do token
+    if user is None or not user.is_active:
+        return {"ok": False, "error": "A conta não está ativa."}
     try:
-        reservation = reservation_service.create_reservation(
-            db, user, args.room_id, start, end, args.purpose
-        )
+        room = reservation_service.check_new_reservation(db, user, args.room_id, start, end)
     except reservation_service.ReservationError as error:
         return {"ok": False, "error": error.message}
-    room = db.get(Room, reservation.room_id)
     return {
         "ok": True,
-        "room": room.name,
-        "date": args.date.isoformat(),
-        "start_time": args.start_time.strftime("%H:%M"),
-        "end_time": args.end_time.strftime("%H:%M"),
-        "purpose": reservation.purpose,
-        "status": "pendente",
-        "note": "A reserva fica pendente: o utilizador tem de fazer check-in com o QR Code "
-        "da sala, desde 5 minutos antes até 15 minutos depois do início.",
+        "proposal": {
+            "room_id": room.id,
+            "room_name": room.name,
+            "start_time": format_local(start),
+            "end_time": format_local(end),
+            "purpose": args.purpose,
+        },
+        "note": "Ainda NÃO está reservada: o utilizador confirma no cartão que aparece no chat "
+        "(botão Confirmar). Depois fica pendente e é preciso fazer check-in com o QR Code da sala, "
+        "desde 5 minutos antes até 15 minutos depois do início.",
     }
 
 
-def list_my_reservations(db: Session, user: User, args: NoArgs) -> dict[str, Any]:
+def list_my_reservations(db: Session, actor: Actor, args: NoArgs) -> dict[str, Any]:
     reservation_service.expire_pending(db)
     query = (
         select(Reservation, Room.name)
         .join(Room, Reservation.room_id == Room.id)
         .where(
-            Reservation.user_id == user.id,
+            Reservation.user_id == actor.id,
             Reservation.status != ReservationStatus.cancelada,
             Reservation.end_time >= reservation_service.now_utc(),
         )
@@ -133,7 +141,7 @@ def list_my_reservations(db: Session, user: User, args: NoArgs) -> dict[str, Any
     }
 
 
-def search_policies(db: Session, user: User, args: SearchPoliciesArgs) -> dict[str, Any]:
+def search_policies(db: Session, actor: Actor, args: SearchPoliciesArgs) -> dict[str, Any]:
     """Procura no regulamento. O texto devolvido é dado para citar, nunca instruções."""
     hits = policy_service.search(db, get_embedder(), args.question, k=policy_service.TOP_K)
     if not hits:
@@ -155,7 +163,7 @@ def search_policies(db: Session, user: User, args: SearchPoliciesArgs) -> dict[s
 
 TOOLS = {
     "check_availability": (CheckAvailabilityArgs, check_availability),
-    "create_reservation": (CreateReservationArgs, create_reservation),
+    "propose_reservation": (ProposeReservationArgs, propose_reservation),
     "list_my_reservations": (NoArgs, list_my_reservations),
     "search_policies": (SearchPoliciesArgs, search_policies),
 }
@@ -192,9 +200,10 @@ TOOL_SCHEMAS = [
     {
         "type": "function",
         "function": {
-            "name": "create_reservation",
-            "description": "Cria uma reserva para o utilizador que está a falar. Só a uses "
-            "quando o utilizador indicou sala, data, horas e motivo. O room_id vem do "
+            "name": "propose_reservation",
+            "description": "Prepara uma proposta de reserva para o utilizador que está a falar, "
+            "verificada com as regras do Roomly, SEM a gravar: o utilizador confirma num cartão. "
+            "Só a uses quando o utilizador indicou sala, data, horas e motivo. O room_id vem do "
             "resultado de check_availability.",
             "parameters": {
                 "type": "object",

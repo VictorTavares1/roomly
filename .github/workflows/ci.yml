@@ -47,3 +47,20 @@ jobs:
       # Falha se os modelos mudarem sem a migração correspondente.
       - run: uv run alembic upgrade head
       - run: uv run alembic check
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # npm ci instala exatamente o que está no package-lock.json (falha se estiverem dessincronizados).
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

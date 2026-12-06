@@ -136,29 +136,75 @@ def test_profile_update_rejects_email_in_use(client, session, user):
     session.add(User(name="Rui", email="rui@example.com", password_hash="x"))
     session.commit()
 
-    response = change_profile(client, create_access_token(user.id), email="RUI@example.com")
+    response = change_profile(
+        client, create_access_token(user.id), email="RUI@example.com", current_password=PASSWORD
+    )
 
     assert response.status_code == 409
 
 
-def test_password_change(client, user):
-    headers = auth_header(create_access_token(user.id))
+NEW_PASSWORD = "uma nova frase secreta"  # D5: pelo menos 15 caracteres
 
-    wrong = client.put(
+
+def change_password(client, user, current, new):
+    return client.put(
         "/api/auth/password",
-        json={"current_password": "errada", "new_password": "nova-password"},
-        headers=headers,
+        json={"current_password": current, "new_password": new},
+        headers=auth_header(create_access_token(user.id)),
     )
-    changed = client.put(
-        "/api/auth/password",
-        json={"current_password": PASSWORD, "new_password": "nova-password"},
-        headers=headers,
-    )
+
+
+def test_password_change(client, user):
+    wrong = change_password(client, user, "errada", NEW_PASSWORD)
+    changed = change_password(client, user, PASSWORD, NEW_PASSWORD)
 
     assert wrong.status_code == 400
     assert changed.status_code == 200
     assert login(client).status_code == 401
-    assert login(client, password="nova-password").status_code == 200
+    assert login(client, password=NEW_PASSWORD).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("new", "reason"), [("nova-password", "15 caracteres"), ("123456789012345", "comum")]
+)
+def test_a_new_password_must_follow_the_rule(client, user, new, reason):
+    response = change_password(client, user, PASSWORD, new)
+
+    assert response.status_code == 400
+    assert reason in response.json()["mensagem"]
+    assert login(client).status_code == 200  # a antiga continua a valer
+
+
+def test_an_existing_short_password_still_logs_in(client, session):
+    # D5: a regra nova só se aplica a palavras-passe novas; ninguém é obrigado a mudar.
+    session.add(User(name="Rui", email="rui@example.com", password_hash=hash_password("curta1")))
+    session.commit()
+
+    assert login(client, email="rui@example.com", password="curta1").status_code == 200
+
+
+def test_changing_the_email_requires_the_current_password(client, session, user):
+    token = create_access_token(user.id)
+
+    missing = change_profile(client, token, email="ana.nova@example.com")
+    wrong = change_profile(client, token, email="ana.nova@example.com", current_password="errada")
+    changed = change_profile(client, token, email="ana.nova@example.com", current_password=PASSWORD)
+
+    assert (missing.status_code, wrong.status_code, changed.status_code) == (400, 400, 200)
+    assert "palavra-passe atual" in missing.json()["mensagem"]
+    session.refresh(user)
+    assert user.email == "ana.nova@example.com"
+
+
+def test_changing_only_the_name_does_not_ask_for_the_password(client, session, user):
+    token = create_access_token(user.id)
+
+    # O mesmo email com outras maiúsculas não é uma mudança de email.
+    response = change_profile(client, token, name="Ana Maria", email="ANA@example.com")
+
+    assert response.status_code == 200
+    session.refresh(user)
+    assert (user.name, user.email) == ("Ana Maria", "ana@example.com")
 
 
 @pytest.mark.parametrize("role", list(UserRole))
@@ -182,6 +228,12 @@ def test_create_admin(client, session):
     assert body["user"]["role"] == "admin"
     with pytest.raises(ValueError):
         create_admin(session, "Outro", "admin@example.com", PASSWORD)
+
+
+@pytest.mark.parametrize(("password", "reason"), [("curta", "15 caracteres"), ("a" * 20, "comum")])
+def test_create_admin_follows_the_password_rule(session, password, reason):
+    with pytest.raises(ValueError, match=reason):
+        create_admin(session, "Admin", "admin@example.com", password)
 
 
 def test_cors_allows_only_the_frontend_origin(client):

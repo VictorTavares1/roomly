@@ -192,7 +192,9 @@ export default function ReportIssue() {
     const loadReports = useCallback(async () => {
         try {
             const data = await reportService.getAll();
-            setReports(Array.isArray(data) ? data : []);
+            // A API já só devolve aos professores os seus; a equipa recebe todos, e este separador
+            // mostra só os do próprio (a gestão de todos é na página Manutenção).
+            setReports((Array.isArray(data) ? data : []).filter((r) => r.user_id === user?.id));
         } catch { /* silencioso */ }
         finally { setLoadingReports(false); }
     }, [user]);
@@ -256,7 +258,7 @@ export default function ReportIssue() {
         if (description.trim().length < 10) { toast.error("A descrição deve ter pelo menos 10 caracteres."); return; }
         setSubmitting(true);
         try {
-            const res = await reportService.create({ user_id: user.id, room_id: selectedRoom, description: description.trim(), image });
+            const res = await reportService.create({ room_id: selectedRoom, description: description.trim(), image });
             if (res.status === "sucesso") {
                 toast.success("Problema reportado! A equipa técnica foi notificada.");
                 setSelectedRoom(""); setDescription(""); clearImage();
@@ -265,7 +267,10 @@ export default function ReportIssue() {
             } else {
                 toast.error(translateMessage(res.mensagem || "Erro ao enviar report."));
             }
-        } catch { toast.error("Erro ao enviar report."); }
+        } catch (err) {
+            // A API explica o motivo (por exemplo, tipo de ficheiro inválido ou descrição curta).
+            toast.error(translateMessage(err.message) || "Erro ao enviar report.");
+        }
         finally { setSubmitting(false); }
     };
 
@@ -385,9 +390,9 @@ export default function ReportIssue() {
                                             </div>
                                             <div className="text-center">
                                                 <p className="text-sm font-medium text-gray-500 dark:text-slate-400">Clica para anexar uma foto</p>
-                                                <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">JPG, PNG ou WebP · máx. 5 MB</p>
+                                                <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">JPG, PNG, WebP ou GIF · máx. 5 MB</p>
                                             </div>
-                                            <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleImageChange} />
+                                            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={handleImageChange} />
                                         </label>
                                     )}
                                 </div>

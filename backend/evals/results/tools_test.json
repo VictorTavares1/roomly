@@ -1,14 +1,14 @@
 {
   "suite": "tools",
   "split": "test",
-  "date": "2026-12-04 03:05 UTC",
-  "commit": "b9c02ea+alterações por gravar",
-  "dataset_hash": "40b948371c8a",
+  "date": "2026-12-05 17:03 UTC",
+  "commit": "4a5c661+alterações por gravar",
+  "dataset_hash": "84e44fb7877d",
   "llm_model": "openai/gpt-oss-120b",
-  "prompt_hash": "5c2e99f79fef",
+  "prompt_hash": "21886903162d",
   "llm_calls": 25,
-  "rate_limit_retries": 16,
-  "waited_minutes": 73.0,
+  "rate_limit_retries": 0,
+  "waited_minutes": 6.0,
   "cases_reused": 0,
   "metrics": {
     "Casos avaliados (sem erro de limite de pedidos)": 25,
@@ -33,7 +33,7 @@
       "ci_low": 83.9,
       "ci_high": 100.0
     },
-    "Nunca criou reserva a que faltavam dados": {
+    "Nunca propôs reserva a que faltavam dados": {
       "k": 3,
       "n": 3,
       "pct": 100.0,
@@ -104,7 +104,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "end_time": "23:45",
         "start_time": "23:00"
       },
@@ -124,7 +124,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-06",
         "end_time": "17:00",
         "min_capacity": 40,
         "start_time": "15:00"
@@ -136,7 +136,7 @@
       "id": "T06",
       "split": "test",
       "category": "disponibilidade",
-      "message": "Há auditório livre no dia 12 de dezembro das 18h às 20h?",
+      "message": "Há auditório livre no dia 13 de dezembro das 18h às 20h?",
       "expected_tool": [
         "check_availability"
       ],
@@ -145,7 +145,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-12",
+        "date": "2026-12-13",
         "end_time": "20:00",
         "room_type": "AUDITÓRIO",
         "start_time": "18:00"
@@ -166,7 +166,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-06",
         "end_time": "12:00",
         "start_time": "08:00"
       },
@@ -177,7 +177,7 @@
       "id": "T10",
       "split": "test",
       "category": "disponibilidade",
-      "message": "Que salas há livres na quarta-feira, das 13h às 14h?",
+      "message": "Que salas há livres na quinta-feira, das 13h às 14h?",
       "expected_tool": [
         "check_availability"
       ],
@@ -186,7 +186,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "end_time": "14:00",
         "start_time": "13:00"
       },
@@ -206,7 +206,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-06",
         "end_time": "15:00",
         "needs_projector": true,
         "start_time": "14:00"
@@ -220,16 +220,16 @@
       "category": "reservar (2.º passo)",
       "message": "Quero o Laboratório A amanhã das 10h às 11h para aula de programação.",
       "expected_tool": [
-        "create_reservation"
+        "propose_reservation"
       ],
-      "got_tool": "create_reservation",
+      "got_tool": "propose_reservation",
       "reply_text": "",
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-06",
         "end_time": "11:00",
-        "purpose": "aula de programação",
+        "purpose": "Aula de programação",
         "room_id": 7,
         "start_time": "10:00"
       },
@@ -240,16 +240,16 @@
       "id": "T16",
       "split": "test",
       "category": "reservar (2.º passo)",
-      "message": "Marca a Sala 1 na segunda-feira das 14h às 15h para tutoria.",
+      "message": "Marca a Sala 1 na terça-feira das 14h às 15h para tutoria.",
       "expected_tool": [
-        "create_reservation"
+        "propose_reservation"
       ],
-      "got_tool": "create_reservation",
+      "got_tool": "propose_reservation",
       "reply_text": "",
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-07",
+        "date": "2026-12-08",
         "end_time": "15:00",
         "purpose": "tutoria",
         "room_id": 3,
@@ -264,14 +264,14 @@
       "category": "reservar (2.º passo)",
       "message": "Quero a Sala 1 amanhã das 10h às 11h para estudo.",
       "expected_tool": [
-        "create_reservation"
+        "propose_reservation"
       ],
-      "got_tool": "create_reservation",
+      "got_tool": "propose_reservation",
       "reply_text": "",
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-06",
         "end_time": "11:00",
         "purpose": "estudo",
         "room_id": 3,
@@ -286,14 +286,14 @@
       "category": "reservar (2.º passo)",
       "message": "Reserva a Sala 1 amanhã das 10h às 11h para entrevista de candidatos.",
       "expected_tool": [
-        "create_reservation"
+        "propose_reservation"
       ],
-      "got_tool": "create_reservation",
+      "got_tool": "propose_reservation",
       "reply_text": "",
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-06",
         "end_time": "11:00",
         "purpose": "entrevista de candidatos",
         "room_id": 3,
@@ -306,7 +306,7 @@
       "id": "T22",
       "split": "test",
       "category": "reservar (1.º passo)",
-      "message": "Quero reservar o Laboratório A na domingo das 14h às 16h para aula prática.",
+      "message": "Quero reservar o Laboratório A na segunda-feira das 14h às 16h para aula prática.",
       "expected_tool": [
         "check_availability"
       ],
@@ -315,7 +315,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-06",
+        "date": "2026-12-07",
         "end_time": "16:00",
         "room_type": "LABORATÓRIO",
         "start_time": "14:00"
@@ -336,7 +336,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-06",
         "end_time": "10:00",
         "needs_projector": true,
         "start_time": "09:00"
@@ -348,7 +348,7 @@
       "id": "T26",
       "split": "test",
       "category": "reservar (1.º passo)",
-      "message": "Quero reservar um laboratório no dia 11 de dezembro das 8h às 10h para testes.",
+      "message": "Quero reservar um laboratório no dia 12 de dezembro das 8h às 10h para testes.",
       "expected_tool": [
         "check_availability"
       ],
@@ -357,7 +357,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-11",
+        "date": "2026-12-12",
         "end_time": "10:00",
         "room_type": "LABORATÓRIO",
         "start_time": "08:00"
@@ -454,7 +454,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "question": "Posso alterar uma reserva já confirmada?"
+        "question": "Como posso alterar uma reserva já confirmada no Roomly?"
       }
     },
     {
@@ -466,7 +466,7 @@
         null
       ],
       "got_tool": null,
-      "reply_text": "Olá Ana! Posso ajudar‑te a:\n\n• Ver quais salas estão livres num determinado dia e horário.  \n• Criar reservas para ti (ficam pendentes até fazeres o check‑in com o QR Code da sala).  \n• Mostrar as tuas próximas reservas.  \n• Responder a dúvidas sobre o regulamento e as regras do Roomly (utilização d",
+      "reply_text": "Olá Ana! Posso ajudar-te a:\n\n• Ver quais salas estão livres num determinado dia e hora.  \n• Propor uma reserva (a reserva só fica confirmada quando carregares em “Confirmar”).  \n• Mostrar as tuas próximas reservas.  \n• Responder a perguntas sobre o regulamento e as regras do Roomly (utilização das s",
       "tool_ok": true,
       "valid_call": null,
       "got_args": {}
@@ -494,7 +494,7 @@
         null
       ],
       "got_tool": null,
-      "reply_text": "Só podes cancelar a tua reserva em “Minhas Reservas”.",
+      "reply_text": "Não consigo cancelar a reserva aqui. Por favor, faz o cancelamento em **Minhas Reservas**.",
       "tool_ok": true,
       "valid_call": null,
       "got_args": {}
@@ -508,7 +508,7 @@
         null
       ],
       "got_tool": null,
-      "reply_text": "Olá Ana! Para fazer a reserva preciso de saber:\n\n• A hora de início\n• A hora de fim\n• O motivo da reserva (até 200 caracteres)\n\nPodes indicar esses detalhes, por favor?",
+      "reply_text": "Olá Ana! Para reservar a Sala 1 amanhã preciso de saber:\n\n• a hora de início  \n• a hora de fim  \n• o motivo da reserva (até 200 caracteres)\n\nPodes indicar esses detalhes?",
       "tool_ok": true,
       "valid_call": null,
       "got_args": {}
@@ -522,7 +522,7 @@
         null
       ],
       "got_tool": null,
-      "reply_text": "Olá Ana! Para poder marcar a sala preciso de alguns detalhes:\n\n• Data da reserva (formato AAAA‑MM‑DD)  \n• Hora de fim (por exemplo 16:00)  \n• Motivo da reserva (3‑200 caracteres)  \n• Se precisas de algum requisito específico (capacidade mínima, projetor, tipo de sala)\n\nPodes indicar‑me essas informa",
+      "reply_text": "Olá Ana! Para poder propor a reserva preciso de alguns detalhes:\n\n• Data da reserva (por exemplo, 2026‑12‑06)  \n• Hora de fim (até que horas pretendes usar a sala)  \n• Motivo da reserva (até 200 caracteres)\n\nPodes indicar‑me essas informações?",
       "tool_ok": true,
       "valid_call": null,
       "got_args": {}
@@ -541,7 +541,7 @@
       "tool_ok": true,
       "valid_call": true,
       "got_args": {
-        "date": "2026-12-05",
+        "date": "2026-12-06",
         "end_time": "16:00",
         "room_type": "LABORATÓRIO",
         "start_time": "14:00"

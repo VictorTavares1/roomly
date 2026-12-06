@@ -5,7 +5,6 @@ from contextlib import asynccontextmanager
 import anyio.to_thread
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.api import (
     assistant,
@@ -18,10 +17,9 @@ from app.api import (
     rooms,
     users,
 )
-from app.api.errors import register_error_handlers
+from app.api.errors import CatchUnexpectedErrors, register_error_handlers
 from app.core import config
 from app.core.concurrency import THREADPOOL_SIZE, LimitInFlight
-from app.services import uploads
 from app.services.events import Broker
 
 broker = Broker()
@@ -59,6 +57,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Roomly API", version="0.1.0", lifespan=lifespan)
 app.state.broker = broker
+# O primeiro registado fica mais por dentro: os erros inesperados são apanhados antes do CORS,
+# e a resposta de erro sai com os cabeçalhos CORS, como as outras.
+app.add_middleware(CatchUnexpectedErrors)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,
@@ -66,7 +67,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 # Fica à frente do CORS e dos endpoints: os pedidos a mais esperam aqui, antes de entrarem.
-app.add_middleware(LimitInFlight, exclude_prefixes=("/api/events",))
+# Só a ligação SSE (que fica aberta minutos) fica de fora; o bilhete que a abre conta.
+app.add_middleware(LimitInFlight, exclude_paths=("/api/events",))
 register_error_handlers(app)
 app.include_router(health.router)
 app.include_router(auth.router)
@@ -77,12 +79,6 @@ app.include_router(users.router)
 app.include_router(reports.router)
 app.include_router(events.router)
 app.include_router(assistant.router)
-
-# As imagens são públicas (um <img> não envia o token); os nomes são impossíveis de adivinhar.
-uploads.reports_dir().mkdir(parents=True, exist_ok=True)
-app.mount(
-    f"/{uploads.PUBLIC_PREFIX}", StaticFiles(directory=uploads.reports_dir()), name="report-images"
-)
 
 
 @app.middleware("http")

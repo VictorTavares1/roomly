@@ -98,8 +98,8 @@ export default function ManageRooms() {
             } else {
                 toast.error(translateMessage(res.mensagem || "Erro ao guardar sala."));
             }
-        } catch {
-            toast.error("Erro ao guardar sala.");
+        } catch (err) {
+            toast.error(translateMessage(err.message) || "Erro ao guardar sala.");
         } finally {
             setSubmitting(false);
         }
@@ -108,7 +108,8 @@ export default function ManageRooms() {
     const handleDelete = (room) => {
         toast((t) => (
             <div className="flex flex-col gap-2">
-                <p className="font-medium">Remover <strong>{room.name}</strong>? Esta ação não pode ser desfeita.</p>
+                <p className="font-medium">Desativar <strong>{room.name}</strong>?</p>
+                <p className="text-xs text-gray-500">Deixa de aparecer para reservas. Podes reativá-la em «Salas desativadas», na página Salas.</p>
                 <div className="flex gap-2">
                     <button onClick={async () => {
                         toast.dismiss(t.id);
@@ -116,15 +117,16 @@ export default function ManageRooms() {
                             const res = await roomService.delete(room.id);
                             if (res.status === "sucesso") {
                                 setRooms(prev => prev.filter(r => r.id !== room.id));
-                                toast.success("Sala removida!");
+                                toast.success("Sala desativada.");
                             } else {
-                                toast.error(translateMessage(res.mensagem || "Erro ao remover."));
+                                toast.error(translateMessage(res.mensagem || "Erro ao desativar a sala."));
                             }
-                        } catch {
-                            toast.error("Erro ao remover sala.");
+                        } catch (err) {
+                            // A API explica o motivo (por exemplo, a sala ainda tem reservas ativas).
+                            toast.error(translateMessage(err.message) || "Erro ao desativar a sala.");
                         }
                     }} className="px-3 py-1 bg-red-600 text-white rounded-lg text-sm font-bold hover:bg-red-700">
-                        Sim, remover
+                        Sim, desativar
                     </button>
                     <button onClick={() => toast.dismiss(t.id)} className="px-3 py-1 bg-gray-200 text-gray-700 rounded-lg text-sm font-bold hover:bg-gray-300">
                         Cancelar
@@ -153,7 +155,7 @@ export default function ManageRooms() {
                         Gerir Salas
                     </h1>
                     <p className="text-sm text-gray-400 dark:text-slate-500 mt-1">
-                        Cria, edita e remove os espaços disponíveis na plataforma.
+                        Cria, edita e desativa os espaços disponíveis na plataforma.
                     </p>
                 </div>
                 <button
@@ -388,7 +390,7 @@ export default function ManageRooms() {
                                                             className="cursor-pointer p-2 rounded-lg text-amber-500 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors">
                                                             <Pencil size={14} />
                                                         </button>
-                                                        <button onClick={() => handleDelete(room)} title="Remover"
+                                                        <button onClick={() => handleDelete(room)} title="Desativar"
                                                             className="cursor-pointer p-2 rounded-lg text-red-400 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                                                             <Trash2 size={14} />
                                                         </button>
@@ -423,7 +425,7 @@ export default function ManageRooms() {
                                                 className="cursor-pointer flex-1 flex items-center justify-center p-2 rounded-lg text-amber-500 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors">
                                                 <Pencil size={14} />
                                             </button>
-                                            <button onClick={() => handleDelete(room)} title="Remover"
+                                            <button onClick={() => handleDelete(room)} title="Desativar"
                                                 className="cursor-pointer flex-1 flex items-center justify-center p-2 rounded-lg text-red-400 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                                                 <Trash2 size={14} />
                                             </button>

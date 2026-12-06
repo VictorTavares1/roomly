@@ -166,3 +166,81 @@ def test_update_and_deactivate_room(client, session, headers_for, room):
     assert room.is_active is False  # continua na base de dados
     assert client.get("/api/rooms", headers=headers).json() == []
     assert available(client, headers).json() == []
+
+
+@pytest.mark.parametrize(
+    ("starts_in", "status"),
+    [
+        (timedelta(days=1), ReservationStatus.pendente),
+        (timedelta(days=1), ReservationStatus.confirmada),
+        (timedelta(minutes=-30), ReservationStatus.confirmada),  # a decorrer neste momento
+    ],
+)
+def test_a_room_with_open_reservations_is_not_deactivated(
+    client, session, headers_for, room, starts_in, status
+):
+    start = datetime.now(UTC) + starts_in
+    book(session, room, start, start + timedelta(hours=1), status)
+    headers = headers_for(UserRole.admin)
+
+    response = client.request("DELETE", "/api/rooms", json={"id": room.id}, headers=headers)
+
+    assert response.status_code == 409
+    assert "reservas ativas" in response.json()["mensagem"]
+    session.refresh(room)
+    assert room.is_active is True
+    assert "remocao_sala" not in session.scalars(select(ActivityLog.action_type)).all()
+
+
+def test_cancelled_and_finished_reservations_do_not_block_deactivation(
+    client, session, headers_for, room
+):
+    tomorrow = datetime.now(UTC) + timedelta(days=1)
+    book(session, room, tomorrow, tomorrow + timedelta(hours=1), ReservationStatus.cancelada)
+    yesterday = datetime.now(UTC) - timedelta(days=1)
+    book(session, room, yesterday, yesterday + timedelta(hours=1))
+    headers = headers_for(UserRole.admin)
+
+    response = client.request("DELETE", "/api/rooms", json={"id": room.id}, headers=headers)
+
+    assert response.status_code == 200
+    session.refresh(room)
+    assert room.is_active is False
+
+
+def test_admin_reactivates_a_deactivated_room(client, session, headers_for, room):
+    headers = headers_for(UserRole.admin)
+    client.request("DELETE", "/api/rooms", json={"id": room.id}, headers=headers)
+
+    inactive = client.get("/api/rooms/inactive", headers=headers).json()
+    reactivated = client.put("/api/rooms/reactivate", json={"id": room.id}, headers=headers)
+    again = client.put("/api/rooms/reactivate", json={"id": room.id}, headers=headers)
+
+    assert [r["name"] for r in inactive] == ["Sala 101"]
+    assert "qr_token" not in inactive[0]
+    assert (reactivated.status_code, again.status_code) == (200, 409)
+    assert [r["name"] for r in client.get("/api/rooms", headers=headers).json()] == ["Sala 101"]
+    assert client.get("/api/rooms/inactive", headers=headers).json() == []
+    assert [r["name"] for r in available(client, headers).json()] == ["Sala 101"]
+    logs = session.scalars(select(ActivityLog.action_type)).all()
+    assert logs.count("reativacao_sala") == 1  # a segunda tentativa não regista nada
+
+
+def test_reactivating_an_unknown_room_returns_404(client, headers_for):
+    headers = headers_for(UserRole.admin)
+
+    response = client.put("/api/rooms/reactivate", json={"id": 999}, headers=headers)
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("role", [UserRole.professor, UserRole.funcionario])
+def test_only_admins_see_and_reactivate_deactivated_rooms(client, headers_for, room, role):
+    room.is_active = False
+    headers = headers_for(role)
+
+    listing = client.get("/api/rooms/inactive", headers=headers)
+    reactivation = client.put("/api/rooms/reactivate", json={"id": room.id}, headers=headers)
+
+    assert (listing.status_code, reactivation.status_code) == (403, 403)
+    assert room.is_active is False

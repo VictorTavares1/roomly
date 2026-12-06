@@ -92,8 +92,8 @@ KEYWORD_WEIGHT = 0.5
 CANDIDATES = 20
 
 
-def _vector_ranking(db: Session, embedder: Embedder, question: str) -> list[int]:
-    distance = PolicyChunk.embedding.cosine_distance(embedder.embed_query(question))
+def _vector_ranking(db: Session, query_vector: list[float]) -> list[int]:
+    distance = PolicyChunk.embedding.cosine_distance(query_vector)
     return list(db.scalars(select(PolicyChunk.id).order_by(distance).limit(CANDIDATES)))
 
 
@@ -126,7 +126,10 @@ def search(
     "vector": só significado (cosseno no pgvector). "hybrid": junta o significado com as
     palavras exatas, porque cada um falha onde o outro acerta.
     """
-    ranking = _vector_ranking(db, embedder, question)
+    # Calculado uma só vez e antes de qualquer consulta: a sessão só abre uma ligação à base de
+    # dados na primeira consulta, por isso nenhuma ligação fica presa enquanto o modelo trabalha.
+    query_vector = embedder.embed_query(question)
+    ranking = _vector_ranking(db, query_vector)
     if mode == "hybrid":
         weight = KEYWORD_WEIGHT if keyword_weight is None else keyword_weight
         scores: dict[int, float] = {}
@@ -138,7 +141,6 @@ def search(
     if not chosen:
         return []
 
-    query_vector = embedder.embed_query(question)
     distance = PolicyChunk.embedding.cosine_distance(query_vector)
     rows = {
         chunk.id: (chunk, dist)

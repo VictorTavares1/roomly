@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Calendar, Clock, MapPin, AlignLeft, CheckCircle, CalendarPlus, Users, AlertCircle, Lightbulb, Search, ChevronDown, ChevronLeft } from "lucide-react";
 import toast from "react-hot-toast";
@@ -9,7 +9,6 @@ import DayTimeline from "../components/DayTimeline";
 import { roomService, reservationService } from "../services/api";
 import TimeSelect from "../components/TimeSelect";
 import DateSelect from "../components/DateSelect";
-import { useAuth } from "../context/AuthContext";
 import { translateMessage } from "../utils/translations";
 
 function toMinutes(t) {
@@ -54,7 +53,6 @@ function findAlternativeSlots(reservations, wantedStart, wantedEnd, maxSuggestio
 }
 
 export default function NewReservation() {
-    const { user } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -96,12 +94,17 @@ export default function NewReservation() {
         }
     };
 
+    // As salas carregam uma vez; a escolha da sala por defeito só lê a pré-seleção.
+    const selectDefaultRoom = useEffectEvent((data) => {
+        if (!preselectedRoom && data.length > 0) setRoomId(data[0].id);
+    });
+
     useEffect(() => {
         async function fetchRooms() {
             try {
                 const data = await roomService.getAll();
                 setRooms(data);
-                if (!preselectedRoom && data.length > 0) setRoomId(data[0].id);
+                selectDefaultRoom(data);
             } catch (err) {
                 console.error("Erro ao carregar salas", err);
             }
@@ -150,7 +153,6 @@ export default function NewReservation() {
             const endFull = `${date} ${endTime}:00`;
 
             await reservationService.create({
-                user_id: user.id,
                 rooms_id: roomId,
                 start_time: startFull,
                 end_time: endFull,

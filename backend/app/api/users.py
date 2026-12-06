@@ -9,6 +9,7 @@ from app.core.security import hash_password
 from app.models.user import User, UserRole
 from app.schemas.auth import Message, UserOut
 from app.schemas.users import UserCreate, UserRoleUpdate, UserStatusUpdate
+from app.services import passwords
 from app.services.activity import log_activity
 
 AdminUser = Annotated[User, Depends(require_roles(UserRole.admin))]
@@ -38,6 +39,7 @@ def list_users(db: DbSession) -> list[UserOut]:
 
 @router.post("", status_code=201)
 def create_user(data: UserCreate, db: DbSession, admin: AdminUser) -> Message:
+    passwords.check_new_password(data.password)
     db.add(
         User(
             name=data.name,

@@ -4,7 +4,7 @@ import {
     Calendar, ShieldAlert, Clock, Activity,
     History, Users, DoorOpen, CheckCircle2, XCircle,
     AlertTriangle, UserPlus, Edit3, ChevronRight, BarChart2,
-    PlusSquare, Trash2, UserCog, ShieldCheck, FileEdit, QrCode
+    PlusSquare, Trash2, UserCog, ShieldCheck, FileEdit, QrCode, RotateCcw
 } from "lucide-react";
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -60,6 +60,8 @@ const activityIcon = (type) => {
             return { Icon: Edit3, bg: "bg-violet-100 dark:bg-violet-900/40", color: "text-violet-500 dark:text-violet-400" };
         case "remocao_sala":
             return { Icon: Trash2, bg: "bg-red-100 dark:bg-red-900/40", color: "text-red-500 dark:text-red-400" };
+        case "reativacao_sala":
+            return { Icon: RotateCcw, bg: "bg-emerald-100 dark:bg-emerald-900/40", color: "text-emerald-600 dark:text-emerald-400" };
         case "novo_utilizador":
             return { Icon: UserPlus, bg: "bg-blue-100 dark:bg-blue-900/40", color: "text-blue-500 dark:text-blue-400" };
         case "alteracao_status":

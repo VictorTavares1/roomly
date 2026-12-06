@@ -20,6 +20,7 @@ from app.schemas.auth import (
     ProfileUpdate,
     UserOut,
 )
+from app.services import passwords
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -44,20 +45,32 @@ def login(data: LoginRequest, db: DbSession) -> LoginResponse:
     )
 
 
+WRONG_CURRENT_PASSWORD = "Palavra-passe atual incorreta."
+
+
 @router.put("/password")
 def update_password(data: PasswordUpdate, user: CurrentUser, db: DbSession) -> Message:
     if not verify_password(data.current_password, user.password_hash):
         # 400 e não 401: o frontend trata qualquer 401 como sessão expirada.
-        raise HTTPException(400, "Senha atual incorreta.")
+        raise HTTPException(400, WRONG_CURRENT_PASSWORD)
+    passwords.check_new_password(data.new_password)
     user.password_hash = hash_password(data.new_password)
     db.commit()
-    return Message(mensagem="Senha atualizada com sucesso!")
+    return Message(mensagem="Palavra-passe atualizada com sucesso!")
 
 
 @router.put("/profile")
 def update_profile(data: ProfileUpdate, user: CurrentUser, db: DbSession) -> ProfileResponse:
+    email = data.email.lower()
+    # O email serve para entrar na conta: mudá-lo pede a palavra-passe atual, como mudar a
+    # palavra-passe. Assim, uma sessão esquecida aberta não chega para ficar com a conta.
+    if email != user.email:
+        if not data.current_password:
+            raise HTTPException(400, "Para mudar o email, indica a tua palavra-passe atual.")
+        if not verify_password(data.current_password, user.password_hash):
+            raise HTTPException(400, WRONG_CURRENT_PASSWORD)
     user.name = data.name
-    user.email = data.email.lower()
+    user.email = email
     try:
         db.commit()
     except IntegrityError:

@@ -16,10 +16,8 @@ bearer = HTTPBearer(auto_error=False)
 DbSession = Annotated[Session, Depends(get_db)]
 
 
-def get_current_user(
-    db: DbSession,
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
-) -> User:
+def authenticate(db: Session, credentials: HTTPAuthorizationCredentials | None) -> User:
+    """O utilizador do token, se existir e estiver ativo. Usada por todas as rotas com sessão."""
     user_id = decode_access_token(credentials.credentials) if credentials else None
     # O utilizador é lido da base de dados em cada pedido, por isso desativar uma
     # conta ou mudar o papel tem efeito imediato, mesmo com um token ainda válido.
@@ -29,6 +27,13 @@ def get_current_user(
     if not user.is_active:
         raise HTTPException(403, "Conta desativada.")
     return user
+
+
+def get_current_user(
+    db: DbSession,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> User:
+    return authenticate(db, credentials)
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

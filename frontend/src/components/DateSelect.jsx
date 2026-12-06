@@ -46,9 +46,13 @@ export default function DateSelect({ value, onChange, label, required, min, clas
     const containerRef = useRef(null);
     const days = generateDays(min);
 
-    useEffect(() => {
+    // Quando o valor muda de fora, o texto acompanha. Ajusta o estado durante o render (o padrão
+    // do React para "quando uma prop muda"), em vez de um efeito que renderizava duas vezes.
+    const [lastValue, setLastValue] = useState(value);
+    if (value !== lastValue) {
+        setLastValue(value);
         setInput(value ? formatDisplay(value) : "");
-    }, [value]);
+    }
 
     useEffect(() => {
         function handleClick(e) {

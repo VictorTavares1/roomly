@@ -3,7 +3,7 @@ export const translations = {
     "Invalid credentials": "Email ou palavra-passe incorretos.",
     "User not found": "Utilizador não encontrado.",
     "Email already exists": "Este email já está registado.",
-    "Password too short": "A palavra-passe é muito curta (mínimo 6 caracteres).",
+    "Password too short": "A palavra-passe é muito curta (mínimo 15 caracteres).",
     "Passwords do not match": "As palavras-passe não coincidem.",
     "Unauthorized": "Não tens permissão para realizar esta ação.",
     "Session expired": "Sessão expirada. Por favor, faz login novamente.",

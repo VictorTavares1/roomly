@@ -1,14 +1,26 @@
 import json
+import time
+from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
 
-from app.ai.agent import FALLBACK, MAX_HISTORY, MAX_STEPS, clean_history, plain_text
+from app.ai.agent import (
+    FALLBACK,
+    MAX_HISTORY,
+    MAX_STEPS,
+    build_system_prompt,
+    clean_history,
+    plain_text,
+)
 from app.ai.limits import SlidingWindowLimiter
 from app.ai.llm import LLMBusy, LLMReply, LLMUnavailable, MalformedToolCall, ToolCall
 from app.api import assistant as assistant_api
 from app.core.security import create_access_token
+from app.core.time import LOCAL_TZ
+from app.models.activity_log import ActivityLog
 from app.models.reservation import Reservation, ReservationStatus
 from app.models.room import Room, RoomType
 from app.models.user import User
@@ -106,7 +118,40 @@ def test_the_prompt_knows_the_user_and_the_current_time(ask):
     system = model.calls[0][0]
     assert system["role"] == "system"
     assert "Ana" in system["content"]
-    assert datetime.now(UTC).strftime("%Y-%m-%d") in system["content"]
+    # O prompt usa a data de Lisboa: no verão, entre as 23h e a meia-noite UTC já é outro dia.
+    assert datetime.now(LOCAL_TZ).strftime("%Y-%m-%d") in system["content"]
+
+
+SATURDAY = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)  # 10:00 em Lisboa (hora de inverno)
+
+
+def test_the_prompt_names_weekend_days_correctly():
+    prompt = build_system_prompt("Ana", SATURDAY)
+
+    assert "Agora: sábado, 2026-12-05, 10:00" in prompt
+    assert "sábado-feira" not in prompt
+    assert "domingo-feira" not in prompt
+
+
+def test_the_prompt_gives_one_date_for_each_day_of_the_next_week():
+    # Converter "na terça-feira" numa data é contar dias, e o modelo engana-se nessas contas
+    # (num sábado, deu domingo para "terça-feira"). O prompt traz a tabela feita. Com duas
+    # semanas, havia duas terças e o modelo perguntava qual: cada dia aparece uma só vez.
+    prompt = build_system_prompt("Ana", SATURDAY)
+
+    assert "domingo 2026-12-06" in prompt
+    assert "terça-feira 2026-12-08" in prompt
+    assert "sábado 2026-12-12" in prompt  # o próximo sábado; hoje é sábado
+    assert "2026-12-13" not in prompt
+    assert prompt.count("terça-feira 2026-") == 1
+
+
+def test_the_dates_in_the_prompt_follow_lisbon_not_utc():
+    # 23:30 UTC no verão já é o dia seguinte em Lisboa (UTC+1).
+    prompt = build_system_prompt("Ana", datetime(2026, 7, 3, 23, 30, tzinfo=UTC))
+
+    assert "Agora: sábado, 2026-07-04, 00:30" in prompt
+    assert "domingo 2026-07-05" in prompt
 
 
 # --- ferramentas ---
@@ -150,18 +195,52 @@ def reservation_args(lab, **changes):
     } | changes
 
 
-def test_create_reservation_always_uses_the_token_user(ask, session, ana, rui, lab):
-    # O modelo tenta reservar em nome de outra pessoa: o argumento é ignorado.
+def test_a_proposal_writes_nothing_until_the_user_confirms(ask, client, session, ana, rui, lab):
+    # O modelo só propõe, e um "user_id" inventado é ignorado. A reserva só existe depois de
+    # Confirmar, que usa o POST /api/reservations normal com o token de quem está a falar.
     args = reservation_args(lab, user_id=rui.id, users_id=rui.id)
-    model = FakeModel(call("create_reservation", **args), LLMReply("Reserva criada."))
+    model = FakeModel(call("propose_reservation", **args), LLMReply("Queres confirmar?"))
 
-    response = ask(model)
+    proposal = ask(model).json()["proposal"]
 
-    assert response.json()["message"] == "Reserva criada."
+    assert (proposal["room_id"], proposal["purpose"]) == (lab.id, "Aula de teste")
+    assert session.scalars(select(Reservation)).all() == []
+    assert session.scalars(select(ActivityLog)).all() == []
+
+    confirm = {key: proposal[key] for key in ("room_id", "start_time", "end_time", "purpose")}
+    headers = {"Authorization": f"Bearer {create_access_token(ana.id)}"}
+    assert client.post("/api/reservations", json=confirm, headers=headers).status_code == 201
     reservation = session.scalars(select(Reservation)).one()
     assert (reservation.user_id, reservation.status) == (ana.id, ReservationStatus.pendente)
+
+
+def test_the_card_shows_what_the_server_checked_not_what_the_model_wrote(ask, lab):
+    model = FakeModel(
+        call("propose_reservation", **reservation_args(lab)),
+        LLMReply("Reservei a Sala 99 às 23h."),  # o texto do modelo pode estar errado
+    )
+
+    body = ask(model).json()
+
+    assert body["proposal"]["room_name"] == "Laboratório A"
+    assert body["proposal"]["start_time"].endswith("10:00:00")
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [({"date": "2020-01-01"}, "já passou"), ({"end_time": "15:00"}, "4 horas")],
+)
+def test_a_proposal_follows_the_same_rules_as_the_api(ask, session, lab, changes, message):
+    model = FakeModel(
+        call("propose_reservation", **reservation_args(lab, **changes)), LLMReply("Não dá.")
+    )
+
+    body = ask(model).json()
+
     (result,) = tool_results(model)
-    assert result["ok"] is True and result["status"] == "pendente"
+    assert result["ok"] is False and message in result["error"]
+    assert "proposal" not in body
+    assert session.scalars(select(Reservation)).all() == []
 
 
 def test_a_reservation_conflict_is_reported_to_the_model(ask, session, rui, lab):
@@ -178,7 +257,7 @@ def test_a_reservation_conflict_is_reported_to_the_model(ask, session, rui, lab)
     )
     session.commit()
     args = reservation_args(lab, date=start.astimezone().strftime("%Y-%m-%d"))
-    model = FakeModel(call("create_reservation", **args), LLMReply("Está ocupada."))
+    model = FakeModel(call("propose_reservation", **args), LLMReply("Está ocupada."))
 
     ask(model)
 
@@ -190,7 +269,7 @@ def test_a_reservation_conflict_is_reported_to_the_model(ask, session, rui, lab)
 @pytest.mark.parametrize(
     ("tool", "arguments"),
     [
-        ("create_reservation", '{"room_id": "uma sala", "date": "amanhã"}'),
+        ("propose_reservation", '{"room_id": "uma sala", "date": "amanhã"}'),
         ("check_availability", "isto não é JSON"),
         ("check_availability", "[1, 2]"),
         ("apagar_tudo", "{}"),
@@ -387,12 +466,30 @@ def test_limiter_forgets_old_events():
     assert limiter.allow(1)
 
 
+def test_the_limiter_holds_with_simultaneous_requests():
+    # Os endpoints correm em várias threads. Entre "contar" e "registar" havia uma janela em
+    # que vários pedidos viam o mesmo lugar livre. Aqui alarga-se essa janela de propósito.
+    class SlowDeque(deque):
+        def __len__(self):
+            size = super().__len__()
+            time.sleep(0.01)  # entre contar e registar, as outras threads correm
+            return size
+
+    limiter = SlidingWindowLimiter(max_events=3, window_seconds=60)
+    limiter.events = defaultdict(SlowDeque)
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        allowed = list(pool.map(lambda _: limiter.allow(1), range(10)))
+
+    assert sum(allowed) == 3
+
+
 def test_the_assistant_has_no_cancel_or_admin_tools():
     from app.ai.tools import TOOL_SCHEMAS, TOOLS
 
     names = {
         "check_availability",
-        "create_reservation",
+        "propose_reservation",
         "list_my_reservations",
         "search_policies",
     }

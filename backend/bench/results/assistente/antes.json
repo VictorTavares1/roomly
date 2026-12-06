@@ -1,0 +1,48 @@
+{
+  "data": "2026-12-05 03:20",
+  "base": "http://127.0.0.1:18000",
+  "resultados": [
+    {
+      "conversas_simultaneas": 5,
+      "respostas_do_assistente": {
+        "200": 50
+      },
+      "conversa_p50_ms": 2011.8,
+      "sonda_pedidos": 96,
+      "sonda_respostas": {
+        "200": 96
+      },
+      "sonda_p50_ms": 8.8,
+      "sonda_p95_ms": 10.3,
+      "sonda_max_ms": 96.2
+    },
+    {
+      "conversas_simultaneas": 15,
+      "respostas_do_assistente": {
+        "200": 150
+      },
+      "conversa_p50_ms": 2020.9,
+      "sonda_pedidos": 11,
+      "sonda_respostas": {
+        "200": 11
+      },
+      "sonda_p50_ms": 1814.5,
+      "sonda_p95_ms": 1827.0,
+      "sonda_max_ms": 1827.0
+    },
+    {
+      "conversas_simultaneas": 30,
+      "respostas_do_assistente": {
+        "200": 165
+      },
+      "conversa_p50_ms": 4030.4,
+      "sonda_pedidos": 11,
+      "sonda_respostas": {
+        "200": 11
+      },
+      "sonda_p50_ms": 1814.3,
+      "sonda_p95_ms": 1822.6,
+      "sonda_max_ms": 1822.6
+    }
+  ]
+}

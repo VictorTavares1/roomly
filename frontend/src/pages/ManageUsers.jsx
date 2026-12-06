@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Trash2, UserPlus, X, ShieldAlert, Briefcase, BookOpen, RotateCcw, Users, Mail, Lock, Save, User, Search, Filter, ChevronDown } from "lucide-react";
 import Pagination from "../components/Pagination";
 import toast from "react-hot-toast";
@@ -6,6 +6,7 @@ import Layout from "../components/Layout";
 import { userService } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { translateMessage } from "../utils/translations";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordLengthError } from "../utils/passwords";
 
 export default function ManageUsers() {
     const { user: currentUser } = useAuth();
@@ -33,15 +34,15 @@ export default function ManageUsers() {
         return () => document.removeEventListener("mousedown", handler);
     }, []);
 
-    useEffect(() => {
-        carregarUsers();
-    }, []);
-
-    const carregarUsers = () => {
+    const carregarUsers = useCallback(() => {
         userService.getAll()
             .then((data) => setUsers(data))
             .catch((err) => console.error(err));
-    };
+    }, []);
+
+    useEffect(() => {
+        carregarUsers();
+    }, [carregarUsers]);
 
     const openCreate = () => {
         setFormData({ name: "", email: "", password: "", role: "professor" });
@@ -54,21 +55,16 @@ export default function ManageUsers() {
         e.preventDefault();
         if (formData.name.trim().length < 3) { toast.error("O nome deve ter pelo menos 3 caracteres."); return; }
         if (formData.name.trim().length > 100) { toast.error("O nome não pode ultrapassar 100 caracteres."); return; }
-        if (formData.password.length < 6) { toast.error("A palavra-passe deve ter pelo menos 6 caracteres."); return; }
-        if (!/[A-Za-z]/.test(formData.password)) { toast.error("A palavra-passe deve conter pelo menos uma letra."); return; }
-        if (!/[0-9]/.test(formData.password)) { toast.error("A palavra-passe deve conter pelo menos um número."); return; }
+        const passwordError = passwordLengthError(formData.password);
+        if (passwordError) { toast.error(passwordError); return; }
         try {
-            const res = await userService.create(formData);
-            if (res.status === "sucesso") {
-                toast.success("Utilizador criado com sucesso!");
-                closeForm();
-                carregarUsers();
-            } else {
-                toast.error(translateMessage(res.mensagem));
-            }
+            await userService.create(formData);
+            toast.success("Utilizador criado com sucesso!");
+            closeForm();
+            carregarUsers();
         } catch (error) {
-            console.error(error);
-            toast.error("Erro ao criar utilizador.");
+            // A API explica o motivo (ex.: palavra-passe demasiado comum, email repetido).
+            toast.error(translateMessage(error.message) || "Erro ao criar utilizador.");
         }
     };
 
@@ -105,7 +101,7 @@ export default function ManageUsers() {
             }
         } catch (error) {
             console.error(error);
-            toast.error("Erro ao alterar cargo.");
+            toast.error(translateMessage(error.message) || "Erro ao alterar cargo.");
         }
     };
 
@@ -209,11 +205,14 @@ export default function ManageUsers() {
                                             type="password"
                                             value={formData.password}
                                             onChange={e => setFormData({ ...formData, password: e.target.value })}
-                                            placeholder="Mín. 6 caracteres"
+                                            placeholder={`Mín. ${PASSWORD_MIN_LENGTH} caracteres`}
+                                            maxLength={PASSWORD_MAX_LENGTH}
+                                            autoComplete="new-password"
                                             required
                                             className="w-full pl-9 pr-4 py-2.5 bg-gray-50 dark:bg-slate-700/60 border border-gray-200 dark:border-slate-600 rounded-xl text-sm text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500 transition-all"
                                         />
                                     </div>
+                                    <p className="text-xs text-gray-400 dark:text-slate-500 mt-1.5">Uma frase fácil de lembrar funciona bem.</p>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider mb-2">Cargo</label>

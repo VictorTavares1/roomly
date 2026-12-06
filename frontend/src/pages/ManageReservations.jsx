@@ -64,7 +64,7 @@ export default function ManageReservations() {
                             }
                         } catch (error) {
                             console.error("Erro:", error);
-                            toast.error("Erro ao cancelar reserva.");
+                            toast.error(translateMessage(error.message) || "Erro ao cancelar reserva.");
                         }
                     }} className="px-3 py-1 bg-red-600 text-white rounded-lg text-sm font-bold hover:bg-red-700">Sim, cancelar</button>
                     <button onClick={() => toast.dismiss(t.id)} className="px-3 py-1 bg-gray-200 text-gray-700 rounded-lg text-sm font-bold hover:bg-gray-300">Não</button>

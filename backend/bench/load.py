@@ -46,7 +46,12 @@ SCENARIOS: dict[str, tuple[str, dict, str]] = {
     ),
     "dashboard": ("/api/reports/dashboard", {}, "admin"),
     "minhas_reservas": ("/api/reservations/my", {}, "user"),
-    "reservas_da_sala": ("/api/reservations/by-room", {"room_id": 1}, "user"),
+    # Desde a fase 2, pede um dia (janela obrigatória); antes devolvia as próximas 50.
+    "reservas_da_sala": (
+        "/api/reservations/by-room",
+        {"room_id": 1, "start": TODAY.isoformat(), "end": (TODAY + timedelta(days=1)).isoformat()},
+        "user",
+    ),
     "todas_as_reservas": ("/api/reservations/all", {}, "admin"),
     "utilizadores": ("/api/users", {}, "admin"),
     "reportes": ("/api/reports", {}, "admin"),
@@ -145,7 +150,9 @@ async def ramp(args: argparse.Namespace) -> None:
 
 async def race(args: argparse.Namespace) -> None:
     """K pedidos simultâneos para a MESMA sala e hora: tem de passar exactamente um."""
-    headers = await login("user1@bench.test")
+    # Mede a regra da base de dados contra sobreposições, não os limites por utilizador (duração,
+    # antecedência, 10 reservas ativas): por isso usa o admin, que está isento desses limites.
+    headers = await login("admin@bench.test")
     summary = []
     async with httpx.AsyncClient(base_url=BASE, timeout=60) as client:
         for k in args.concurrency:
@@ -194,6 +201,85 @@ async def race(args: argparse.Namespace) -> None:
     save(args.label, "race", summary)
 
 
+async def assistant_level(tokens: list[dict], probe_headers: dict, seconds: float):
+    """Um nível: as conversas em ciclo e, ao mesmo tempo, a sonda a GET /api/rooms."""
+    chats: list[tuple[float, object]] = []
+    probes: list[tuple[float, object]] = []
+    limits = httpx.Limits(
+        max_connections=len(tokens) + 5, max_keepalive_connections=len(tokens) + 5
+    )
+    async with httpx.AsyncClient(base_url=BASE, timeout=60, limits=limits) as client:
+        deadline = time.perf_counter() + seconds
+
+        async def timed(samples: list, request) -> object:
+            started = time.perf_counter()
+            try:
+                status: object = (await request).status_code
+            except httpx.HTTPError as error:
+                status = type(error).__name__
+            samples.append((time.perf_counter() - started, status))
+            return status
+
+        async def chat_worker(headers: dict) -> None:
+            while time.perf_counter() < deadline:
+                body = {"message": "Que reservas tenho?"}
+                request = client.post("/api/assistant/chat", json=body, headers=headers)
+                if await timed(chats, request) != 200:
+                    await asyncio.sleep(0.5)  # um cliente real não repete logo
+
+        async def probe() -> None:
+            while time.perf_counter() < deadline:
+                await timed(probes, client.get("/api/rooms", headers=probe_headers))
+                await asyncio.sleep(0.2)
+
+        await asyncio.gather(probe(), *(chat_worker(h) for h in tokens))
+    return chats, probes
+
+
+def count_statuses(samples) -> dict[str, int]:
+    result: dict[str, int] = {}
+    for _, status in samples:
+        result[str(status)] = result.get(str(status), 0) + 1
+    return result
+
+
+async def assistant(args: argparse.Namespace) -> None:
+    """K conversas simultâneas com um LLM lento, e uma sonda que mede GET /api/rooms ao mesmo tempo.
+
+    A pergunta é: enquanto as conversas esperam pelo modelo, o resto da API continua a responder?
+    Cada nível usa contas diferentes, para o limite de 20 mensagens por utilizador não interferir.
+    """
+    probe_headers = await login("admin@bench.test")
+    first_user = 1
+    summary = []
+    for k in args.concurrency:
+        tokens = await asyncio.gather(
+            *(login(f"user{n}@bench.test") for n in range(first_user, first_user + k))
+        )
+        first_user += k
+        chats, probes = await assistant_level(list(tokens), probe_headers, args.seconds)
+        probe_ms = [s[0] * 1000 for s in probes]
+        ok_chats = [s[0] * 1000 for s in chats if s[1] == 200]
+        level = {
+            "conversas_simultaneas": k,
+            "respostas_do_assistente": count_statuses(chats),
+            "conversa_p50_ms": round(percentile(ok_chats, 0.5), 1) if ok_chats else None,
+            "sonda_pedidos": len(probes),
+            "sonda_respostas": count_statuses(probes),
+            "sonda_p50_ms": round(percentile(probe_ms, 0.5), 1),
+            "sonda_p95_ms": round(percentile(probe_ms, 0.95), 1),
+            "sonda_max_ms": round(max(probe_ms), 1),
+        }
+        summary.append(level)
+        print(
+            f"  k={k:<3} assistente={level['respostas_do_assistente']}  "
+            f"GET /api/rooms: p50={level['sonda_p50_ms']} ms p95={level['sonda_p95_ms']} ms "
+            f"max={level['sonda_max_ms']} ms {level['sonda_respostas']}",
+            flush=True,
+        )
+    save(args.label, "assistant", summary)
+
+
 def save(label: str, kind: str, data) -> None:
     RESULTS.mkdir(exist_ok=True)
     path = RESULTS / f"{kind}_{label}.json"
@@ -223,8 +309,13 @@ def main() -> None:
         else:
             sub.add_argument("--rounds", type=int, default=20)
             sub.add_argument("--offset", type=int, default=0, help="desloca os dias usados")
+    sub = commands.add_parser("assistant")
+    sub.add_argument("--label", required=True)
+    sub.add_argument("--concurrency", type=int, nargs="+", default=[5, 15, 30])
+    sub.add_argument("--seconds", type=float, default=20)
     args = parser.parse_args()
-    asyncio.run(ramp(args) if args.command == "ramp" else race(args))
+    runner = {"ramp": ramp, "race": race, "assistant": assistant}[args.command]
+    asyncio.run(runner(args))
 
 
 if __name__ == "__main__":

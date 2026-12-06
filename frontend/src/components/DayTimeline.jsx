@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Clock, CalendarX } from "lucide-react";
 import { reservationService } from "../services/api";
 
@@ -17,38 +17,51 @@ function pct(minutes) {
     return Math.min(Math.max(((minutes - start) / total) * 100, 0), 100);
 }
 
+// "AAAA-MM-DD" mais n dias. Ao meio-dia, para a mudança de hora não trocar o dia.
+function addDays(date, days) {
+    const day = new Date(`${date}T12:00:00`);
+    day.setDate(day.getDate() + days);
+    return day.toLocaleDateString("sv-SE");
+}
+
+const NO_RESERVATIONS = [];
+
 export default function DayTimeline({ roomId, date, startTime, endTime, onConflict }) {
-    const [reservations, setReservations] = useState([]);
-    const [loading, setLoading] = useState(false);
+    // Guarda as reservas junto com a sala e o dia a que pertencem. "A carregar" e a lista mostrada
+    // derivam disso, em vez de estados que um efeito tinha de pôr a zero antes de cada pedido.
+    const selection = roomId && date ? `${roomId}|${date}` : null;
+    const [loaded, setLoaded] = useState({ selection: null, reservations: NO_RESERVATIONS, failed: false });
+    const loading = selection !== null && loaded.selection !== selection;
+    const reservations = loaded.selection === selection ? loaded.reservations : NO_RESERVATIONS;
+    // Sem isto, um pedido falhado parecia "dia livre". O servidor recusa sobreposições na mesma.
+    const failed = loaded.selection === selection && loaded.failed;
 
     useEffect(() => {
-        if (!roomId || !date) { setReservations([]); return; }
-        setLoading(true);
-        reservationService.getByRoom(roomId)
-            .then(data => {
-                const dayRes = (data || []).filter(r => {
-                    if (r.status === "cancelada") return false;
-                    return r.start_time?.slice(0, 10) === date;
-                });
-                setReservations(dayRes);
-            })
-            .catch(() => setReservations([]))
-            .finally(() => setLoading(false));
-    }, [roomId, date]);
+        if (!selection) return;
+        let ignore = false; // uma resposta atrasada de outra sala ou dia não substitui a atual
+        // O servidor já devolve só as reservas desse dia (e nunca as canceladas).
+        reservationService.getByRoom(roomId, date, addDays(date, 1))
+            .then(data => !ignore && setLoaded({ selection, reservations: Array.isArray(data) ? data : [], failed: false }))
+            .catch(() => !ignore && setLoaded({ selection, reservations: [], failed: true }));
+        return () => { ignore = true; };
+    }, [selection, roomId, date]);
+
+    // O pai pode passar uma função nova a cada render: lê-se sempre a mais recente, sem a pôr nas
+    // dependências (isso fazia o efeito correr a cada render e entrar em ciclo com o pai).
+    const notifyConflict = useEffectEvent((conflict, list) => onConflict?.(conflict, list));
 
     // Notifica o pai sempre que o estado de conflito muda
     useEffect(() => {
-        if (!onConflict) return;
-        if (!startTime || !endTime || !roomId || !date) { onConflict(false); return; }
+        if (!startTime || !endTime || !roomId || !date) { notifyConflict(false); return; }
         const previewS = toMinutes(startTime);
         const previewE = toMinutes(endTime);
-        if (previewE <= previewS) { onConflict(false); return; }
+        if (previewE <= previewS) { notifyConflict(false); return; }
         const hasConflict = reservations.some(r => {
             const s = toMinutes(r.start_time.slice(11, 16));
             const e = toMinutes(r.end_time.slice(11, 16));
             return previewS < e && previewE > s;
         });
-        onConflict(hasConflict, reservations);
+        notifyConflict(hasConflict, reservations);
     }, [reservations, startTime, endTime, roomId, date]);
 
     const hourLabels = Array.from({ length: TOTAL_HOURS + 1 }, (_, i) => HOUR_START + i);
@@ -79,6 +92,9 @@ export default function DayTimeline({ roomId, date, startTime, endTime, onConfli
                 </div>
                 {loading && (
                     <span className="text-xs text-gray-400 dark:text-slate-500 animate-pulse">A carregar...</span>
+                )}
+                {failed && (
+                    <span className="text-xs text-red-500 dark:text-red-400">Não foi possível carregar a ocupação.</span>
                 )}
             </div>
 
@@ -126,10 +142,10 @@ export default function DayTimeline({ roomId, date, startTime, endTime, onConfli
                         if (width <= 0) return null;
                         return (
                             <div
-                                key={r.id}
+                                key={r.start_time}
                                 className="absolute top-1 bottom-1 rounded-lg bg-red-400/80 dark:bg-red-500/70 flex items-center justify-center overflow-hidden group"
                                 style={{ left: `${left}%`, width: `${width}%` }}
-                                title={`${r.start_time.slice(11,16)} – ${r.end_time.slice(11,16)} · ${r.purpose || "Reservado"}`}
+                                title={`${r.start_time.slice(11,16)} – ${r.end_time.slice(11,16)} · ${r.purpose ?? "Ocupado"}`}
                             >
                                 <span className="text-[10px] text-white font-semibold px-1 truncate hidden group-hover:block">
                                     {r.start_time.slice(11,16)}–{r.end_time.slice(11,16)}
@@ -192,13 +208,13 @@ export default function DayTimeline({ roomId, date, startTime, endTime, onConfli
             ) : (
                 <div className="flex flex-col gap-1.5 mt-1">
                     {reservations.map(r => (
-                        <div key={r.id} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-gray-50 dark:bg-slate-700/40 border border-gray-100 dark:border-slate-700">
+                        <div key={r.start_time} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-gray-50 dark:bg-slate-700/40 border border-gray-100 dark:border-slate-700">
                             <div className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
                             <span className="text-xs font-semibold text-gray-600 dark:text-slate-300 tabular-nums">
                                 {r.start_time.slice(11, 16)} – {r.end_time.slice(11, 16)}
                             </span>
                             <span className="text-xs text-gray-400 dark:text-slate-500 truncate">
-                                {r.purpose || "Reservado"}
+                                {r.purpose ?? "Ocupado"}
                             </span>
                         </div>
                     ))}

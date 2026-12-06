@@ -17,7 +17,9 @@ config = context.config
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Sem disable_existing_loggers=False, correr as migrações dentro de outro processo (como nos
+    # testes) calava os loggers da app que já existiam.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

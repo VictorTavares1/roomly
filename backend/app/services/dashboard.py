@@ -11,6 +11,7 @@ from app.models.report import Report, ReportStatus
 from app.models.reservation import Reservation, ReservationStatus
 from app.models.room import Room
 from app.models.user import User, UserRole
+from app.services import access
 
 ACTION_LABELS = {
     "reserva_pendente": "Reserva pendente",
@@ -23,6 +24,7 @@ ACTION_LABELS = {
     "nova_sala": "Sala criada",
     "alteracao_sala": "Sala atualizada",
     "remocao_sala": "Sala desativada",
+    "reativacao_sala": "Sala reativada",
     "novo_utilizador": "Utilizador criado",
     "alteracao_status": "Estado de conta alterado",
     "alteracao_cargo": "Cargo atualizado",
@@ -34,7 +36,7 @@ def _count(db: Session, model, *conditions) -> int:
 
 
 def build_dashboard(db: Session, user: User, now: datetime) -> dict:
-    is_staff = user.role in (UserRole.admin, UserRole.funcionario)
+    is_staff = access.is_staff(user)
     today = now.astimezone(LOCAL_TZ).date()
 
     # Confirmadas de hoje (dia de Lisboa) que ainda não terminaram.
@@ -44,7 +46,7 @@ def build_dashboard(db: Session, user: User, now: datetime) -> dict:
         Reservation.start_time < local_datetime(today + timedelta(days=1), time.min),
         Reservation.end_time >= now,
     ]
-    pending_reports = [Report.status == ReportStatus.pendente]
+    pending_reports = [Report.status == ReportStatus.pendente, *access.report_conditions(user)]
     activities = (
         select(ActivityLog, User.name)
         .join(User, ActivityLog.user_id == User.id)
@@ -54,7 +56,6 @@ def build_dashboard(db: Session, user: User, now: datetime) -> dict:
     # Quem não é da equipa só vê os próprios dados.
     if not is_staff:
         todays.append(Reservation.user_id == user.id)
-        pending_reports.append(Report.user_id == user.id)
         activities = activities.where(ActivityLog.user_id == user.id)
 
     reservation_count = func.count(Reservation.id)

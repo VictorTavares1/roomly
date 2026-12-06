@@ -14,16 +14,16 @@ from sqlalchemy.orm import Session
 from app.core.db import engine
 from app.core.security import hash_password
 from app.models.user import User, UserRole
-from app.schemas.auth import PASSWORD_MAX, PASSWORD_MIN, ProfileUpdate
+from app.schemas.auth import ProfileFields
+from app.services import passwords
 
 
 def create_admin(db: Session, name: str, email: str, password: str) -> User:
     try:
-        profile = ProfileUpdate(name=name, email=email)
+        profile = ProfileFields(name=name, email=email)
     except ValidationError:
         raise ValueError("Nome ou email inválido.") from None
-    if not PASSWORD_MIN <= len(password) <= PASSWORD_MAX:
-        raise ValueError(f"A password tem de ter entre {PASSWORD_MIN} e {PASSWORD_MAX} caracteres.")
+    passwords.check_new_password(password)  # WeakPassword é um ValueError, com o motivo
     normalized = profile.email.lower()
     if db.scalar(select(User).where(User.email == normalized)):
         raise ValueError("Já existe um utilizador com esse email.")

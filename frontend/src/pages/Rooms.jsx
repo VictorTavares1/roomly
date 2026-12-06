@@ -8,6 +8,7 @@ import { Search, X, Type, Users, Projector, Save,
 import toast from "react-hot-toast";
 import Layout from "../components/Layout";
 import RoomCard from "../components/RoomCard";
+import InactiveRooms from "../components/InactiveRooms";
 import { roomService, reservationService } from "../services/api";
 import { useSSE } from "../hooks/useSSE";
 import { useAuth } from "../context/AuthContext";
@@ -35,6 +36,13 @@ function computeWeeklyHoursMap(reservations) {
         map[key] = (map[key] || 0) + hours;
     });
     return map;
+}
+
+// As horas guardam-se pelo nome da sala (é o que as reservas trazem). O cartão e a ficha da sala
+// usam esta função, para mostrarem sempre o mesmo número. Devolve null enquanto carrega.
+function weeklyHoursOf(weeklyMap, room) {
+    if (weeklyMap == null) return null;
+    return weeklyMap[room.name] ?? weeklyMap[room.id] ?? 0;
 }
 
 function getRoomStatus(room) {
@@ -90,6 +98,7 @@ export default function Rooms() {
     const [detailRoom, setDetailRoom] = useState(null);
     const [detailReservations, setDetailReservations] = useState([]);
     const [detailLoading, setDetailLoading] = useState(false);
+    const [detailError, setDetailError] = useState(false);
 
     // Filter input state (what's shown in controls)
     const [searchInput, setSearchInput] = useState("");
@@ -184,7 +193,7 @@ export default function Rooms() {
                 setAvailableIds(ids);
                 setAvailableRoomsMap(map);
             } catch (err) {
-                toast.error("Erro ao verificar disponibilidade.");
+                toast.error(translateMessage(err.message) || "Erro ao verificar disponibilidade.");
                 setAvailableIds(null);
                 setAvailableRoomsMap({});
             } finally {
@@ -224,8 +233,8 @@ export default function Rooms() {
             } else {
                 toast.error(translateMessage(res.mensagem));
             }
-        } catch {
-            toast.error("Erro ao atualizar sala.");
+        } catch (err) {
+            toast.error(translateMessage(err.message) || "Erro ao atualizar sala.");
         } finally {
             setEditLoading(false);
         }
@@ -234,18 +243,25 @@ export default function Rooms() {
     const openDetailsModal = async (sala) => {
         setDetailRoom(sala);
         setDetailReservations([]);
+        setDetailError(false);
         setDetailLoading(true);
         try {
-            const res = await reservationService.getByRoom(sala.id);
+            // Próximos 7 dias: as listas de reservas pedem sempre uma janela de datas.
+            const today = new Date();
+            const inAWeek = new Date();
+            inAWeek.setDate(today.getDate() + 7);
+            const res = await reservationService.getByRoom(
+                sala.id, today.toLocaleDateString("sv-SE"), inAWeek.toLocaleDateString("sv-SE")
+            );
             setDetailReservations(Array.isArray(res) ? res : []);
         } catch {
+            // Sem isto, uma falha parecia "sala sem reservas" e dava a ideia de que estava livre.
             setDetailReservations([]);
+            setDetailError(true);
         } finally {
             setDetailLoading(false);
         }
     };
-
-    const hasActiveFilters = typeFilter || capacityFilter || stateFilter || availableIds !== null;
 
     const clearFilters = () => {
         setSearchInput("");
@@ -291,26 +307,23 @@ export default function Rooms() {
         toast(
             (t) => (
                 <div className="flex flex-col gap-2">
-                    <p className="font-medium">Tens a certeza que queres remover esta sala?</p>
+                    <p className="font-medium">Tens a certeza que queres desativar esta sala?</p>
+                    <p className="text-xs text-gray-500">Deixa de aparecer para reservas. Podes reativá-la em «Salas desativadas», no fim desta página.</p>
                     <div className="flex gap-2">
                         <button
                             onClick={async () => {
                                 toast.dismiss(t.id);
                                 try {
-                                    const res = await roomService.delete(id);
-                                    if (res.status === "sucesso") {
-                                        setRooms((prev) => prev.filter((s) => s.id !== id));
-                                        toast.success("Sala removida com sucesso!");
-                                    } else {
-                                        toast.error(translateMessage(res.mensagem));
-                                    }
-                                } catch {
-                                    toast.error("Erro ao remover sala.");
+                                    await roomService.delete(id);
+                                    setRooms((prev) => prev.filter((s) => s.id !== id));
+                                    toast.success("Sala desativada.");
+                                } catch (err) {
+                                    toast.error(translateMessage(err.message) || "Erro ao desativar a sala.");
                                 }
                             }}
                             className="px-3 py-1 bg-red-600 text-white rounded-lg text-sm font-bold hover:bg-red-700"
                         >
-                            Remover
+                            Desativar
                         </button>
                         <button
                             onClick={() => toast.dismiss(t.id)}
@@ -507,15 +520,8 @@ export default function Rooms() {
                         <RoomCard
                             key={sala.id}
                             room={availableIds !== null && availableRoomsMap[String(sala.id)] ? availableRoomsMap[String(sala.id)] : sala}
-                            weeklyHours={
-                                weeklyMap != null
-                                    ? (weeklyMap[sala.name] ?? weeklyMap[sala.id] ?? 0)
-                                    : null
-                            }
-                            isAdmin={isAdmin}
+                            weeklyHours={weeklyHoursOf(weeklyMap, sala)}
                             onViewDetails={(sala) => openDetailsModal(sala)}
-                            onEdit={() => openEditModal(sala)}
-                            onDelete={() => handleDelete(sala.id)}
                             availabilityDate={availableIds !== null ? dateInput : ""}
                             availabilityStart={availableIds !== null ? startTimeInput : ""}
                             availabilityEnd={availableIds !== null ? endTimeInput : ""}
@@ -528,6 +534,10 @@ export default function Rooms() {
                     <p className="text-sm font-medium text-gray-500 dark:text-slate-400">Nenhuma sala encontrada.</p>
                     <p className="text-xs">Tenta ajustar os filtros ou limpa a pesquisa.</p>
                 </div>
+            )}
+
+            {isAdmin && (
+                <InactiveRooms activeIds={rooms.map((r) => r.id).join(",")} onReactivated={fetchRooms} />
             )}
 
             {/* ── Modal Ver Detalhes ── */}
@@ -557,8 +567,7 @@ export default function Rooms() {
                             else if (nameLower.includes("lab") || nameLower.includes("inform") || nameLower.includes("quím")) { TypeIcon = Monitor; typeBg = "bg-cyan-800"; typeLabel = "Laboratório"; }
 
                             const WEEKLY_MAX = 50;
-                            const wh = weeklyMap != null ? Math.min((weeklyMap[detailRoom.id] || 0), WEEKLY_MAX) : 0;
-                            const canReserve = status === "DISPONÍVEL";
+                            const wh = Math.min(weeklyHoursOf(weeklyMap, detailRoom) ?? 0, WEEKLY_MAX);
 
                             return <>
                                 {/* Top bar */}
@@ -625,8 +634,10 @@ export default function Rooms() {
                                     <p className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-slate-500 mb-3">Próximas Reservas</p>
                                     {detailLoading ? (
                                         <p className="text-sm text-gray-400 dark:text-slate-500">A carregar...</p>
+                                    ) : detailError ? (
+                                        <p className="text-sm text-red-500 dark:text-red-400">Não foi possível carregar as reservas desta sala.</p>
                                     ) : detailReservations.length === 0 ? (
-                                        <p className="text-sm text-gray-400 dark:text-slate-500 italic">Sem reservas agendadas.</p>
+                                        <p className="text-sm text-gray-400 dark:text-slate-500 italic">Sem reservas nos próximos 7 dias.</p>
                                     ) : (
                                         <div className="space-y-2">
                                             {detailReservations.map((r) => {
@@ -636,10 +647,11 @@ export default function Rooms() {
                                                 const fmt = (d) => d.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
                                                 const dayFmt = start.toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" });
                                                 return (
-                                                    <div key={r.id} className={`flex items-center gap-3 p-3 rounded-xl border ${isNow ? "border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-900/20" : "border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-slate-700/40"}`}>
+                                                    <div key={r.start_time} className={`flex items-center gap-3 p-3 rounded-xl border ${isNow ? "border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-900/20" : "border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-slate-700/40"}`}>
                                                         <span className={`w-2 h-2 rounded-full shrink-0 ${isNow ? "bg-orange-500" : "bg-blue-500"}`} />
                                                         <div className="flex-1 min-w-0">
-                                                            <p className="text-sm font-semibold text-gray-700 dark:text-slate-200 truncate">{r.user_name}</p>
+                                                            {/* De outras pessoas só vêm o horário e o estado (o servidor decide). */}
+                                                            <p className="text-sm font-semibold text-gray-700 dark:text-slate-200 truncate">{r.user_name ?? "Ocupado"}</p>
                                                             <p className="text-xs text-gray-400 dark:text-slate-500">{dayFmt} · {fmt(start)} – {fmt(end)}</p>
                                                         </div>
                                                         {isNow && <span className="text-xs font-bold text-orange-600 dark:text-orange-400 shrink-0">Agora</span>}
@@ -660,12 +672,20 @@ export default function Rooms() {
                                     </button>
                                     <div className="flex-1" />
                                     {isAdmin && (
-                                        <button
-                                            onClick={() => { setDetailRoom(null); openEditModal(detailRoom); }}
-                                            className="px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
-                                        >
-                                            Editar Sala
-                                        </button>
+                                        <>
+                                            <button
+                                                onClick={() => { setDetailRoom(null); handleDelete(detailRoom.id); }}
+                                                className="px-4 py-2 text-xs font-semibold rounded-lg border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                            >
+                                                Desativar Sala
+                                            </button>
+                                            <button
+                                                onClick={() => { setDetailRoom(null); openEditModal(detailRoom); }}
+                                                className="px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
+                                            >
+                                                Editar Sala
+                                            </button>
+                                        </>
                                     )}
                                 </div>
                             </>;

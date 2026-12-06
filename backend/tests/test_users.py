@@ -7,7 +7,7 @@ from app.models.user import User, UserRole
 NEW_USER = {
     "name": "Rui Silva",
     "email": "Rui@Example.com",
-    "password": "segredo123",
+    "password": "uma frase segura para o Rui",  # D5: pelo menos 15 caracteres
     "role": "funcionario",
 }
 
@@ -74,6 +74,22 @@ def test_create_user_hashes_the_password(client, session, headers):
 )
 def test_create_user_rejects_invalid_data(client, headers, change):
     assert create(client, headers, **change).status_code == 400
+
+
+@pytest.mark.parametrize(
+    ("password", "reason"),
+    [("curta-demais12", "15 caracteres"), ("passwordpassword", "comum")],
+)
+def test_create_user_explains_why_a_password_is_refused(client, headers, password, reason):
+    response = create(client, headers, password=password)
+
+    assert response.status_code == 400
+    assert reason in response.json()["mensagem"]
+
+
+def test_a_long_passphrase_needs_no_digits_or_symbols(client, headers):
+    # D5: sem regras de composição (antes, exigia-se uma letra e um número).
+    assert create(client, headers, password="o gato do vizinho come bolachas").status_code == 201
 
 
 def test_duplicate_email_returns_409(client, headers):
