@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    # PostgreSQL temporário, só para este job. A password é apenas de testes.
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: roomly
+          POSTGRES_PASSWORD: roomly_dev
+          POSTGRES_DB: roomly
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U roomly"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.10"
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      # O modelo de embeddings (~220 MB) fica em cache entre execuções.
+      - uses: actions/cache@v6
+        with:
+          path: backend/models
+          key: embeddings-${{ hashFiles('backend/app/core/config.py') }}
+      # Avalia a pesquisa no regulamento. Falha se o hit@3 descer abaixo de 80%
+      # (medido: 87% nas perguntas "test"). Corre antes do pytest, para o modelo já estar
+      # descarregado quando os testes com o modelo real arrancarem.
+      - run: uv run python -m evals.run --suite retrieval --split test --min-hit3 80
+        env:
+          HF_HUB_DISABLE_XET: "1"
+      - run: uv run pytest
+      # Falha se os modelos mudarem sem a migração correspondente.
+      - run: uv run alembic upgrade head
+      - run: uv run alembic check
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # npm ci instala exatamente o que está no package-lock.json (falha se estiverem dessincronizados).
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

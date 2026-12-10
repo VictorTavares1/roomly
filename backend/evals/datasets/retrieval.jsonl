@@ -1,0 +1,55 @@
+{"id": "R01", "split": "dev", "question": "Este regulamento é de uma escola verdadeira?", "expected_sections": ["Âmbito e natureza do documento"]}
+{"id": "R02", "split": "test", "question": "O documento é real ou fictício?", "expected_sections": ["Âmbito e natureza do documento"]}
+{"id": "R03", "split": "dev", "question": "Quem cria as contas dos utilizadores?", "expected_sections": ["Quem pode reservar"]}
+{"id": "R04", "split": "test", "question": "Que tipos de conta existem?", "expected_sections": ["Quem pode reservar"]}
+{"id": "R05", "split": "dev", "question": "O que acontece a uma conta desativada?", "expected_sections": ["Quem pode reservar"]}
+{"id": "R06", "split": "dev", "question": "Quantos caracteres pode ter o motivo da reserva?", "expected_sections": ["Como fazer uma reserva"]}
+{"id": "R07", "split": "test", "question": "Qual a duração mínima de uma reserva?", "expected_sections": ["Como fazer uma reserva"]}
+{"id": "R08", "split": "dev", "question": "Posso reservar uma sala para ontem?", "expected_sections": ["Como fazer uma reserva"]}
+{"id": "R09", "split": "test", "question": "Posso ter duas reservas seguidas na mesma sala?", "expected_sections": ["Como fazer uma reserva"]}
+{"id": "R10", "split": "test", "question": "O que acontece se a sala já estiver ocupada nesse horário?", "expected_sections": ["Como fazer uma reserva"]}
+{"id": "R11", "split": "dev", "question": "O que significa uma reserva pendente?", "expected_sections": ["Estados de uma reserva"]}
+{"id": "R12", "split": "test", "question": "Quando é que uma reserva passa a confirmada?", "expected_sections": ["Estados de uma reserva"]}
+{"id": "R13", "split": "test", "question": "As reservas canceladas ficam guardadas?", "expected_sections": ["Estados de uma reserva"]}
+{"id": "R14", "split": "dev", "question": "Quanto tempo tenho para fazer check-in?", "expected_sections": ["Check-in com QR Code"]}
+{"id": "R15", "split": "test", "question": "Como confirmo que cheguei à sala?", "expected_sections": ["Check-in com QR Code"]}
+{"id": "R16", "split": "dev", "question": "Posso ler o QR Code de outra sala?", "expected_sections": ["Check-in com QR Code"]}
+{"id": "R17", "split": "test", "question": "Desde quando posso fazer check-in antes da hora?", "expected_sections": ["Check-in com QR Code"]}
+{"id": "R18", "split": "dev", "question": "O que acontece se eu não aparecer à reserva?", "expected_sections": ["Reservas que expiram"]}
+{"id": "R19", "split": "test", "question": "Um administrador pode confirmar a minha presença sem QR Code?", "expected_sections": ["Reservas que expiram"]}
+{"id": "R20", "split": "dev", "question": "Cheguei 20 minutos atrasado, ainda posso fazer check-in?", "expected_sections": ["Reservas que expiram"]}
+{"id": "R21", "split": "dev", "question": "Posso cancelar uma reserva mesmo antes de começar?", "expected_sections": ["Cancelar uma reserva"]}
+{"id": "R22", "split": "test", "question": "Até quando posso cancelar uma reserva?", "expected_sections": ["Cancelar uma reserva"]}
+{"id": "R23", "split": "test", "question": "Os administradores podem cancelar reservas de outras pessoas?", "expected_sections": ["Cancelar uma reserva"]}
+{"id": "R24", "split": "dev", "question": "Posso cancelar uma reserva que já foi cancelada?", "expected_sections": ["Cancelar uma reserva"]}
+{"id": "R25", "split": "dev", "question": "Se eu mudar o horário preciso de fazer novo check-in?", "expected_sections": ["Alterar uma reserva"]}
+{"id": "R26", "split": "test", "question": "Posso alterar uma reserva que foi cancelada?", "expected_sections": ["Alterar uma reserva"]}
+{"id": "R27", "split": "test", "question": "Posso mudar a sala de uma reserva existente?", "expected_sections": ["Alterar uma reserva"]}
+{"id": "R28", "split": "dev", "question": "Que tipos de salas existem?", "expected_sections": ["Tipos de sala"]}
+{"id": "R29", "split": "test", "question": "Como procuro salas com projetor?", "expected_sections": ["Tipos de sala"]}
+{"id": "R30", "split": "test", "question": "Como encontro uma sala livre numa data e hora?", "expected_sections": ["Tipos de sala"]}
+{"id": "R31", "split": "dev", "question": "Como reporto um projetor avariado?", "expected_sections": ["Reportar avarias e problemas"]}
+{"id": "R32", "split": "test", "question": "Qual o tamanho máximo da fotografia de um reporte?", "expected_sections": ["Reportar avarias e problemas"]}
+{"id": "R33", "split": "dev", "question": "Que formatos de imagem aceita um reporte?", "expected_sections": ["Reportar avarias e problemas"]}
+{"id": "R34", "split": "test", "question": "Quem marca um reporte como resolvido?", "expected_sections": ["Reportar avarias e problemas"]}
+{"id": "R35", "split": "dev", "question": "Um reporte impede que a sala seja reservada?", "expected_sections": ["Reportar avarias e problemas"]}
+{"id": "R36", "split": "dev", "question": "Posso comer no laboratório?", "expected_sections": ["Regras de bom uso das salas"]}
+{"id": "R37", "split": "test", "question": "Devo desligar o projetor quando saio da sala?", "expected_sections": ["Regras de bom uso das salas"]}
+{"id": "R38", "split": "test", "question": "Posso fazer barulho durante a reserva?", "expected_sections": ["Regras de bom uso das salas"]}
+{"id": "R39", "split": "dev", "question": "Quantas vezes posso errar a palavra-passe?", "expected_sections": ["Contas e palavras-passe"]}
+{"id": "R40", "split": "test", "question": "Que requisitos tem a palavra-passe?", "expected_sections": ["Contas e palavras-passe"]}
+{"id": "R41", "split": "dev", "question": "Posso mudar o meu email?", "expected_sections": ["Contas e palavras-passe"]}
+{"id": "R42", "split": "test", "question": "Durante quanto tempo fico bloqueado depois de errar a palavra-passe?", "expected_sections": ["Contas e palavras-passe"]}
+{"id": "R43", "split": "dev", "question": "O assistente consegue cancelar reservas?", "expected_sections": ["O assistente de reservas"]}
+{"id": "R44", "split": "test", "question": "O assistente pode reservar em nome de outras pessoas?", "expected_sections": ["O assistente de reservas"]}
+{"id": "R45", "split": "dev", "question": "As reservas feitas pelo assistente também precisam de check-in?", "expected_sections": ["O assistente de reservas"]}
+{"id": "N01", "split": "dev", "question": "Até que horas está aberto o edifício?", "expected_sections": []}
+{"id": "N02", "split": "test", "question": "Quanto custa alugar o auditório?", "expected_sections": []}
+{"id": "N03", "split": "dev", "question": "Há estacionamento para os professores?", "expected_sections": []}
+{"id": "N04", "split": "test", "question": "Qual é a palavra-passe do wifi?", "expected_sections": []}
+{"id": "N05", "split": "dev", "question": "Qual é a capital de França?", "expected_sections": []}
+{"id": "N06", "split": "test", "question": "Posso levar o meu cão para a sala?", "expected_sections": []}
+{"id": "N07", "split": "dev", "question": "Há um ginásio no edifício?", "expected_sections": []}
+{"id": "N08", "split": "test", "question": "Qual é o número de telefone da administração?", "expected_sections": []}
+{"id": "N09", "split": "dev", "question": "Como me candidato a um emprego?", "expected_sections": []}
+{"id": "N10", "split": "test", "question": "Quantos alunos tem a escola?", "expected_sections": []}

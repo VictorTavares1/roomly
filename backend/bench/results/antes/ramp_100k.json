@@ -1,0 +1,529 @@
+{
+  "data": "2026-12-04 19:24",
+  "base": "http://127.0.0.1:18000",
+  "resultados": {
+    "salas": [
+      {
+        "concorrencia": 1,
+        "pedidos": 115,
+        "pedidos_por_s": 19.1,
+        "p50_ms": 50.2,
+        "p95_ms": 51.9,
+        "p99_ms": 88.9,
+        "max_ms": 234.5,
+        "resposta_kb": 22.6,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 93.30078125
+      },
+      {
+        "concorrencia": 5,
+        "pedidos": 392,
+        "pedidos_por_s": 64.9,
+        "p50_ms": 73.3,
+        "p95_ms": 114.3,
+        "p99_ms": 125.2,
+        "max_ms": 134.3,
+        "resposta_kb": 22.6,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 95.515625
+      },
+      {
+        "concorrencia": 10,
+        "pedidos": 552,
+        "pedidos_por_s": 90.7,
+        "p50_ms": 104.5,
+        "p95_ms": 157.6,
+        "p99_ms": 174.1,
+        "max_ms": 190.4,
+        "resposta_kb": 22.6,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 97.87109375
+      },
+      {
+        "concorrencia": 25,
+        "pedidos": 607,
+        "pedidos_por_s": 97.0,
+        "p50_ms": 237.1,
+        "p95_ms": 436.2,
+        "p99_ms": 497.1,
+        "max_ms": 602.7,
+        "resposta_kb": 22.6,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 100.7265625
+      },
+      {
+        "concorrencia": 50,
+        "pedidos": 549,
+        "pedidos_por_s": 84.3,
+        "p50_ms": 505.7,
+        "p95_ms": 1152.1,
+        "p99_ms": 1529.8,
+        "max_ms": 1942.0,
+        "resposta_kb": 22.6,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 103.2890625
+      },
+      {
+        "concorrencia": 75,
+        "pedidos": 75,
+        "pedidos_por_s": 2.5,
+        "p50_ms": 30066.8,
+        "p95_ms": 30071.6,
+        "p99_ms": 30071.9,
+        "max_ms": 30071.9,
+        "resposta_kb": 0.0,
+        "falhas": {
+          "ReadTimeout": 75
+        },
+        "taxa_falhas": 1.0,
+        "rss_servidor_mb": 103.21484375
+      }
+    ],
+    "disponibilidade": [
+      {
+        "concorrencia": 1,
+        "pedidos": 186,
+        "pedidos_por_s": 30.9,
+        "p50_ms": 32.3,
+        "p95_ms": 33.2,
+        "p99_ms": 33.8,
+        "max_ms": 40.7,
+        "resposta_kb": 2.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 92.75390625
+      },
+      {
+        "concorrencia": 5,
+        "pedidos": 707,
+        "pedidos_por_s": 117.1,
+        "p50_ms": 41.5,
+        "p95_ms": 51.2,
+        "p99_ms": 64.9,
+        "max_ms": 92.3,
+        "resposta_kb": 2.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 93.90625
+      },
+      {
+        "concorrencia": 10,
+        "pedidos": 1065,
+        "pedidos_por_s": 176.2,
+        "p50_ms": 55.6,
+        "p95_ms": 67.4,
+        "p99_ms": 87.5,
+        "max_ms": 101.1,
+        "resposta_kb": 2.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 94.984375
+      },
+      {
+        "concorrencia": 25,
+        "pedidos": 1090,
+        "pedidos_por_s": 178.9,
+        "p50_ms": 129.3,
+        "p95_ms": 222.7,
+        "p99_ms": 306.8,
+        "max_ms": 405.2,
+        "resposta_kb": 2.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 96.73828125
+      },
+      {
+        "concorrencia": 50,
+        "pedidos": 993,
+        "pedidos_por_s": 159.7,
+        "p50_ms": 253.1,
+        "p95_ms": 623.8,
+        "p99_ms": 902.9,
+        "max_ms": 1266.5,
+        "resposta_kb": 2.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 98.8046875
+      },
+      {
+        "concorrencia": 75,
+        "pedidos": 75,
+        "pedidos_por_s": 2.5,
+        "p50_ms": 30068.7,
+        "p95_ms": 30072.3,
+        "p99_ms": 30072.8,
+        "max_ms": 30072.8,
+        "resposta_kb": 0.0,
+        "falhas": {
+          "ReadTimeout": 75
+        },
+        "taxa_falhas": 1.0,
+        "rss_servidor_mb": 99.703125
+      }
+    ],
+    "calendario_mes": [
+      {
+        "concorrencia": 1,
+        "pedidos": 6,
+        "pedidos_por_s": 0.9,
+        "p50_ms": 1076.2,
+        "p95_ms": 1108.8,
+        "p99_ms": 1108.8,
+        "max_ms": 1108.8,
+        "resposta_kb": 9489.2,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 147.24609375
+      },
+      {
+        "concorrencia": 5,
+        "pedidos": 10,
+        "pedidos_por_s": 1.0,
+        "p50_ms": 4474.4,
+        "p95_ms": 8046.6,
+        "p99_ms": 8046.6,
+        "max_ms": 8046.6,
+        "resposta_kb": 9489.2,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 333.06640625
+      }
+    ],
+    "dashboard": [
+      {
+        "concorrencia": 1,
+        "pedidos": 111,
+        "pedidos_por_s": 18.3,
+        "p50_ms": 54.4,
+        "p95_ms": 56.0,
+        "p99_ms": 65.2,
+        "max_ms": 66.2,
+        "resposta_kb": 2.0,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 92.7265625
+      },
+      {
+        "concorrencia": 5,
+        "pedidos": 475,
+        "pedidos_por_s": 78.5,
+        "p50_ms": 61.5,
+        "p95_ms": 77.7,
+        "p99_ms": 85.8,
+        "max_ms": 100.5,
+        "resposta_kb": 2.0,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 93.69921875
+      },
+      {
+        "concorrencia": 10,
+        "pedidos": 633,
+        "pedidos_por_s": 104.4,
+        "p50_ms": 92.9,
+        "p95_ms": 116.4,
+        "p99_ms": 142.8,
+        "max_ms": 152.3,
+        "resposta_kb": 2.0,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 94.61328125
+      },
+      {
+        "concorrencia": 25,
+        "pedidos": 641,
+        "pedidos_por_s": 103.9,
+        "p50_ms": 219.6,
+        "p95_ms": 401.2,
+        "p99_ms": 541.1,
+        "max_ms": 726.0,
+        "resposta_kb": 2.0,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 96.6640625
+      },
+      {
+        "concorrencia": 50,
+        "pedidos": 590,
+        "pedidos_por_s": 92.0,
+        "p50_ms": 462.4,
+        "p95_ms": 1008.2,
+        "p99_ms": 1365.3,
+        "max_ms": 1866.5,
+        "resposta_kb": 2.0,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 98.3984375
+      },
+      {
+        "concorrencia": 75,
+        "pedidos": 75,
+        "pedidos_por_s": 2.5,
+        "p50_ms": 30069.9,
+        "p95_ms": 30073.2,
+        "p99_ms": 30073.5,
+        "max_ms": 30073.5,
+        "resposta_kb": 0.0,
+        "falhas": {
+          "ReadTimeout": 75
+        },
+        "taxa_falhas": 1.0,
+        "rss_servidor_mb": 99.08984375
+      }
+    ],
+    "minhas_reservas": [
+      {
+        "concorrencia": 1,
+        "pedidos": 402,
+        "pedidos_por_s": 67.0,
+        "p50_ms": 14.9,
+        "p95_ms": 15.7,
+        "p99_ms": 16.1,
+        "max_ms": 26.2,
+        "resposta_kb": 2.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 92.8046875
+      },
+      {
+        "concorrencia": 5,
+        "pedidos": 1212,
+        "pedidos_por_s": 201.5,
+        "p50_ms": 24.6,
+        "p95_ms": 28.9,
+        "p99_ms": 31.9,
+        "max_ms": 44.7,
+        "resposta_kb": 2.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 93.8046875
+      },
+      {
+        "concorrencia": 10,
+        "pedidos": 1252,
+        "pedidos_por_s": 207.7,
+        "p50_ms": 47.0,
+        "p95_ms": 62.5,
+        "p99_ms": 79.6,
+        "max_ms": 96.8,
+        "resposta_kb": 2.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 95.0546875
+      },
+      {
+        "concorrencia": 25,
+        "pedidos": 1265,
+        "pedidos_por_s": 208.6,
+        "p50_ms": 112.5,
+        "p95_ms": 190.7,
+        "p99_ms": 248.1,
+        "max_ms": 346.9,
+        "resposta_kb": 2.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 96.234375
+      },
+      {
+        "concorrencia": 50,
+        "pedidos": 1239,
+        "pedidos_por_s": 200.4,
+        "p50_ms": 200.3,
+        "p95_ms": 509.9,
+        "p99_ms": 742.8,
+        "max_ms": 1267.2,
+        "resposta_kb": 2.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 98.4375
+      },
+      {
+        "concorrencia": 75,
+        "pedidos": 75,
+        "pedidos_por_s": 2.5,
+        "p50_ms": 30068.7,
+        "p95_ms": 30071.5,
+        "p99_ms": 30071.8,
+        "max_ms": 30071.8,
+        "resposta_kb": 0.0,
+        "falhas": {
+          "ReadTimeout": 75
+        },
+        "taxa_falhas": 1.0,
+        "rss_servidor_mb": 99.71484375
+      }
+    ],
+    "reservas_da_sala": [
+      {
+        "concorrencia": 1,
+        "pedidos": 358,
+        "pedidos_por_s": 59.6,
+        "p50_ms": 16.8,
+        "p95_ms": 17.5,
+        "p99_ms": 18.4,
+        "max_ms": 25.8,
+        "resposta_kb": 8.7,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 92.71875
+      },
+      {
+        "concorrencia": 5,
+        "pedidos": 1104,
+        "pedidos_por_s": 183.5,
+        "p50_ms": 26.8,
+        "p95_ms": 32.3,
+        "p99_ms": 36.5,
+        "max_ms": 47.8,
+        "resposta_kb": 8.7,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 94.109375
+      },
+      {
+        "concorrencia": 10,
+        "pedidos": 1167,
+        "pedidos_por_s": 193.3,
+        "p50_ms": 50.1,
+        "p95_ms": 69.1,
+        "p99_ms": 88.8,
+        "max_ms": 102.9,
+        "resposta_kb": 8.7,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 95.83984375
+      },
+      {
+        "concorrencia": 25,
+        "pedidos": 1175,
+        "pedidos_por_s": 193.0,
+        "p50_ms": 119.7,
+        "p95_ms": 214.1,
+        "p99_ms": 275.5,
+        "max_ms": 404.1,
+        "resposta_kb": 8.7,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 97.3515625
+      },
+      {
+        "concorrencia": 50,
+        "pedidos": 1136,
+        "pedidos_por_s": 183.5,
+        "p50_ms": 240.4,
+        "p95_ms": 567.9,
+        "p99_ms": 791.2,
+        "max_ms": 1077.1,
+        "resposta_kb": 8.7,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 99.359375
+      },
+      {
+        "concorrencia": 75,
+        "pedidos": 75,
+        "pedidos_por_s": 2.5,
+        "p50_ms": 30068.9,
+        "p95_ms": 30074.2,
+        "p99_ms": 30074.6,
+        "max_ms": 30074.6,
+        "resposta_kb": 0.0,
+        "falhas": {
+          "ReadTimeout": 75
+        },
+        "taxa_falhas": 1.0,
+        "rss_servidor_mb": 99.8359375
+      }
+    ],
+    "utilizadores": [
+      {
+        "concorrencia": 1,
+        "pedidos": 34,
+        "pedidos_por_s": 5.5,
+        "p50_ms": 167.4,
+        "p95_ms": 213.6,
+        "p99_ms": 217.2,
+        "max_ms": 217.2,
+        "resposta_kb": 1002.7,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 109.83984375
+      },
+      {
+        "concorrencia": 4,
+        "pedidos": 45,
+        "pedidos_por_s": 6.9,
+        "p50_ms": 596.5,
+        "p95_ms": 747.0,
+        "p99_ms": 768.3,
+        "max_ms": 768.3,
+        "resposta_kb": 1002.7,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 130.62109375
+      }
+    ],
+    "reportes": [
+      {
+        "concorrencia": 1,
+        "pedidos": 42,
+        "pedidos_por_s": 6.9,
+        "p50_ms": 159.3,
+        "p95_ms": 170.2,
+        "p99_ms": 173.2,
+        "max_ms": 173.2,
+        "resposta_kb": 2276.8,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 109.9921875
+      },
+      {
+        "concorrencia": 4,
+        "pedidos": 48,
+        "pedidos_por_s": 7.5,
+        "p50_ms": 526.1,
+        "p95_ms": 674.0,
+        "p99_ms": 687.2,
+        "max_ms": 687.2,
+        "resposta_kb": 2276.8,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 138.15234375
+      }
+    ],
+    "todas_as_reservas": [
+      {
+        "concorrencia": 1,
+        "pedidos": 4,
+        "pedidos_por_s": 0.6,
+        "p50_ms": 1784.8,
+        "p95_ms": 1811.5,
+        "p99_ms": 1811.5,
+        "max_ms": 1811.5,
+        "resposta_kb": 21233.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 143.375
+      },
+      {
+        "concorrencia": 4,
+        "pedidos": 7,
+        "pedidos_por_s": 0.6,
+        "p50_ms": 5937.7,
+        "p95_ms": 8196.8,
+        "p99_ms": 8196.8,
+        "max_ms": 8196.8,
+        "resposta_kb": 21233.3,
+        "falhas": {},
+        "taxa_falhas": 0.0,
+        "rss_servidor_mb": 322.421875
+      }
+    ]
+  },
+  "nota": "O cenário 'dashboard' foi refeito com o código antigo e dados sem empates de hora nos registos de atividade (ver bench/README.md). Os restantes são da primeira medição."
+}

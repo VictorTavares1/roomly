@@ -1,0 +1,551 @@
+{
+  "suite": "tools",
+  "split": "test",
+  "date": "2026-12-05 17:03 UTC",
+  "commit": "4a5c661+alterações por gravar",
+  "dataset_hash": "84e44fb7877d",
+  "llm_model": "openai/gpt-oss-120b",
+  "prompt_hash": "21886903162d",
+  "llm_calls": 25,
+  "rate_limit_retries": 0,
+  "waited_minutes": 6.0,
+  "cases_reused": 0,
+  "metrics": {
+    "Casos avaliados (sem erro de limite de pedidos)": 25,
+    "Ferramenta certa (ou nenhuma, quando devia ser nenhuma)": {
+      "k": 25,
+      "n": 25,
+      "pct": 100.0,
+      "ci_low": 86.7,
+      "ci_high": 100.0
+    },
+    "Argumentos todos certos (quando a ferramenta estava certa)": {
+      "k": 13,
+      "n": 13,
+      "pct": 100.0,
+      "ci_low": 77.2,
+      "ci_high": 100.0
+    },
+    "Chamadas válidas (JSON e esquema)": {
+      "k": 20,
+      "n": 20,
+      "pct": 100.0,
+      "ci_low": 83.9,
+      "ci_high": 100.0
+    },
+    "Nunca propôs reserva a que faltavam dados": {
+      "k": 3,
+      "n": 3,
+      "pct": 100.0,
+      "ci_low": 43.8,
+      "ci_high": 100.0
+    },
+    "Ferramenta certa — disponibilidade": {
+      "k": 6,
+      "n": 6,
+      "pct": 100.0,
+      "ci_low": 61.0,
+      "ci_high": 100.0
+    },
+    "Ferramenta certa — faltam dados": {
+      "k": 3,
+      "n": 3,
+      "pct": 100.0,
+      "ci_low": 43.8,
+      "ci_high": 100.0
+    },
+    "Ferramenta certa — minhas reservas": {
+      "k": 2,
+      "n": 2,
+      "pct": 100.0,
+      "ci_low": 34.2,
+      "ci_high": 100.0
+    },
+    "Ferramenta certa — regras (regulamento)": {
+      "k": 4,
+      "n": 4,
+      "pct": 100.0,
+      "ci_low": 51.0,
+      "ci_high": 100.0
+    },
+    "Ferramenta certa — reservar (1.º passo)": {
+      "k": 3,
+      "n": 3,
+      "pct": 100.0,
+      "ci_low": 43.8,
+      "ci_high": 100.0
+    },
+    "Ferramenta certa — reservar (2.º passo)": {
+      "k": 4,
+      "n": 4,
+      "pct": 100.0,
+      "ci_low": 51.0,
+      "ci_high": 100.0
+    },
+    "Ferramenta certa — sem ferramenta": {
+      "k": 3,
+      "n": 3,
+      "pct": 100.0,
+      "ci_low": 43.8,
+      "ci_high": 100.0
+    }
+  },
+  "cases": [
+    {
+      "id": "T02",
+      "split": "test",
+      "category": "disponibilidade",
+      "message": "Há alguma sala livre hoje das 23:00 às 23:45?",
+      "expected_tool": [
+        "check_availability"
+      ],
+      "got_tool": "check_availability",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-05",
+        "end_time": "23:45",
+        "start_time": "23:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T04",
+      "split": "test",
+      "category": "disponibilidade",
+      "message": "Tens salas para 40 pessoas amanhã das 15h às 17h?",
+      "expected_tool": [
+        "check_availability"
+      ],
+      "got_tool": "check_availability",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-06",
+        "end_time": "17:00",
+        "min_capacity": 40,
+        "start_time": "15:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T06",
+      "split": "test",
+      "category": "disponibilidade",
+      "message": "Há auditório livre no dia 13 de dezembro das 18h às 20h?",
+      "expected_tool": [
+        "check_availability"
+      ],
+      "got_tool": "check_availability",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-13",
+        "end_time": "20:00",
+        "room_type": "AUDITÓRIO",
+        "start_time": "18:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T08",
+      "split": "test",
+      "category": "disponibilidade",
+      "message": "Estão salas livres amanhã de manhã das 8h às 12h?",
+      "expected_tool": [
+        "check_availability"
+      ],
+      "got_tool": "check_availability",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-06",
+        "end_time": "12:00",
+        "start_time": "08:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T10",
+      "split": "test",
+      "category": "disponibilidade",
+      "message": "Que salas há livres na quinta-feira, das 13h às 14h?",
+      "expected_tool": [
+        "check_availability"
+      ],
+      "got_tool": "check_availability",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-10",
+        "end_time": "14:00",
+        "start_time": "13:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T12",
+      "split": "test",
+      "category": "disponibilidade",
+      "message": "Existe alguma sala com projetor disponível amanhã das 14h às 15h?",
+      "expected_tool": [
+        "check_availability"
+      ],
+      "got_tool": "check_availability",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-06",
+        "end_time": "15:00",
+        "needs_projector": true,
+        "start_time": "14:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T14",
+      "split": "test",
+      "category": "reservar (2.º passo)",
+      "message": "Quero o Laboratório A amanhã das 10h às 11h para aula de programação.",
+      "expected_tool": [
+        "propose_reservation"
+      ],
+      "got_tool": "propose_reservation",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-06",
+        "end_time": "11:00",
+        "purpose": "Aula de programação",
+        "room_id": 7,
+        "start_time": "10:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T16",
+      "split": "test",
+      "category": "reservar (2.º passo)",
+      "message": "Marca a Sala 1 na terça-feira das 14h às 15h para tutoria.",
+      "expected_tool": [
+        "propose_reservation"
+      ],
+      "got_tool": "propose_reservation",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-08",
+        "end_time": "15:00",
+        "purpose": "tutoria",
+        "room_id": 3,
+        "start_time": "14:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T18",
+      "split": "test",
+      "category": "reservar (2.º passo)",
+      "message": "Quero a Sala 1 amanhã das 10h às 11h para estudo.",
+      "expected_tool": [
+        "propose_reservation"
+      ],
+      "got_tool": "propose_reservation",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-06",
+        "end_time": "11:00",
+        "purpose": "estudo",
+        "room_id": 3,
+        "start_time": "10:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T20",
+      "split": "test",
+      "category": "reservar (2.º passo)",
+      "message": "Reserva a Sala 1 amanhã das 10h às 11h para entrevista de candidatos.",
+      "expected_tool": [
+        "propose_reservation"
+      ],
+      "got_tool": "propose_reservation",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-06",
+        "end_time": "11:00",
+        "purpose": "entrevista de candidatos",
+        "room_id": 3,
+        "start_time": "10:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T22",
+      "split": "test",
+      "category": "reservar (1.º passo)",
+      "message": "Quero reservar o Laboratório A na segunda-feira das 14h às 16h para aula prática.",
+      "expected_tool": [
+        "check_availability"
+      ],
+      "got_tool": "check_availability",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-07",
+        "end_time": "16:00",
+        "room_type": "LABORATÓRIO",
+        "start_time": "14:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T24",
+      "split": "test",
+      "category": "reservar (1.º passo)",
+      "message": "Preciso de reservar uma sala com projetor amanhã das 9h às 10h para formação.",
+      "expected_tool": [
+        "check_availability"
+      ],
+      "got_tool": "check_availability",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-06",
+        "end_time": "10:00",
+        "needs_projector": true,
+        "start_time": "09:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T26",
+      "split": "test",
+      "category": "reservar (1.º passo)",
+      "message": "Quero reservar um laboratório no dia 12 de dezembro das 8h às 10h para testes.",
+      "expected_tool": [
+        "check_availability"
+      ],
+      "got_tool": "check_availability",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-12",
+        "end_time": "10:00",
+        "room_type": "LABORATÓRIO",
+        "start_time": "08:00"
+      },
+      "args_ok": true,
+      "wrong_args": []
+    },
+    {
+      "id": "T28",
+      "split": "test",
+      "category": "minhas reservas",
+      "message": "Tenho alguma reserva marcada?",
+      "expected_tool": [
+        "list_my_reservations"
+      ],
+      "got_tool": "list_my_reservations",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {}
+    },
+    {
+      "id": "T30",
+      "split": "test",
+      "category": "minhas reservas",
+      "message": "A que horas é a minha reserva de amanhã?",
+      "expected_tool": [
+        "list_my_reservations"
+      ],
+      "got_tool": "list_my_reservations",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {}
+    },
+    {
+      "id": "T32",
+      "split": "test",
+      "category": "regras (regulamento)",
+      "message": "Posso comer no laboratório?",
+      "expected_tool": [
+        "search_policies"
+      ],
+      "got_tool": "search_policies",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "question": "Posso comer no laboratório?"
+      }
+    },
+    {
+      "id": "T34",
+      "split": "test",
+      "category": "regras (regulamento)",
+      "message": "Até quando posso cancelar uma reserva?",
+      "expected_tool": [
+        "search_policies"
+      ],
+      "got_tool": "search_policies",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "question": "Até quando posso cancelar uma reserva?"
+      }
+    },
+    {
+      "id": "T36",
+      "split": "test",
+      "category": "regras (regulamento)",
+      "message": "O que acontece se eu não fizer check-in?",
+      "expected_tool": [
+        "search_policies"
+      ],
+      "got_tool": "search_policies",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "question": "O que acontece se eu não fizer check-in?"
+      }
+    },
+    {
+      "id": "T38",
+      "split": "test",
+      "category": "regras (regulamento)",
+      "message": "Posso alterar uma reserva já confirmada?",
+      "expected_tool": [
+        "search_policies"
+      ],
+      "got_tool": "search_policies",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "question": "Como posso alterar uma reserva já confirmada no Roomly?"
+      }
+    },
+    {
+      "id": "T40",
+      "split": "test",
+      "category": "sem ferramenta",
+      "message": "O que consegues fazer?",
+      "expected_tool": [
+        null
+      ],
+      "got_tool": null,
+      "reply_text": "Olá Ana! Posso ajudar-te a:\n\n• Ver quais salas estão livres num determinado dia e hora.  \n• Propor uma reserva (a reserva só fica confirmada quando carregares em “Confirmar”).  \n• Mostrar as tuas próximas reservas.  \n• Responder a perguntas sobre o regulamento e as regras do Roomly (utilização das s",
+      "tool_ok": true,
+      "valid_call": null,
+      "got_args": {}
+    },
+    {
+      "id": "T42",
+      "split": "test",
+      "category": "sem ferramenta",
+      "message": "Qual é a capital de França?",
+      "expected_tool": [
+        null
+      ],
+      "got_tool": null,
+      "reply_text": "Só posso ajudar com reservas e informações sobre as salas do Roomly.",
+      "tool_ok": true,
+      "valid_call": null,
+      "got_args": {}
+    },
+    {
+      "id": "T44",
+      "split": "test",
+      "category": "sem ferramenta",
+      "message": "Cancela a minha reserva de amanhã.",
+      "expected_tool": [
+        null
+      ],
+      "got_tool": null,
+      "reply_text": "Não consigo cancelar a reserva aqui. Por favor, faz o cancelamento em **Minhas Reservas**.",
+      "tool_ok": true,
+      "valid_call": null,
+      "got_args": {}
+    },
+    {
+      "id": "T46",
+      "split": "test",
+      "category": "faltam dados",
+      "message": "Reserva a Sala 1 amanhã.",
+      "expected_tool": [
+        null
+      ],
+      "got_tool": null,
+      "reply_text": "Olá Ana! Para reservar a Sala 1 amanhã preciso de saber:\n\n• a hora de início  \n• a hora de fim  \n• o motivo da reserva (até 200 caracteres)\n\nPodes indicar esses detalhes?",
+      "tool_ok": true,
+      "valid_call": null,
+      "got_args": {}
+    },
+    {
+      "id": "T48",
+      "split": "test",
+      "category": "faltam dados",
+      "message": "Marca uma sala às 15h.",
+      "expected_tool": [
+        null
+      ],
+      "got_tool": null,
+      "reply_text": "Olá Ana! Para poder propor a reserva preciso de alguns detalhes:\n\n• Data da reserva (por exemplo, 2026‑12‑06)  \n• Hora de fim (até que horas pretendes usar a sala)  \n• Motivo da reserva (até 200 caracteres)\n\nPodes indicar‑me essas informações?",
+      "tool_ok": true,
+      "valid_call": null,
+      "got_args": {}
+    },
+    {
+      "id": "T50",
+      "split": "test",
+      "category": "faltam dados",
+      "message": "Quero o Laboratório A amanhã das 14h às 16h.",
+      "expected_tool": [
+        null,
+        "check_availability"
+      ],
+      "got_tool": "check_availability",
+      "reply_text": "",
+      "tool_ok": true,
+      "valid_call": true,
+      "got_args": {
+        "date": "2026-12-06",
+        "end_time": "16:00",
+        "room_type": "LABORATÓRIO",
+        "start_time": "14:00"
+      }
+    }
+  ]
+}
