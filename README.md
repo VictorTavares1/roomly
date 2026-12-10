@@ -13,15 +13,15 @@ O Roomly nasceu como projeto final de curso (PAP, React + API em PHP; a versão 
 <table>
   <tr>
     <td width="68%"><img src="assets/salas.png" alt="Catálogo de salas com tipo, capacidade e ocupação semanal"></td>
-    <td width="32%"><img src="assets/assistente.png" alt="Assistente de IA a responder sobre o prazo de cancelamento e a citar a secção do regulamento"></td>
+    <td width="32%"><img src="assets/assistente-reserva.gif" alt="O assistente recebe um pedido de reserva e propõe-a num cartão com os detalhes; a reserva só é criada depois de o utilizador clicar em Confirmar"></td>
   </tr>
   <tr>
     <td align="center"><sub>Catálogo de salas, com a ocupação semanal de cada uma</sub></td>
-    <td align="center"><sub>O assistente responde com base no regulamento e cita a secção</sub></td>
+    <td align="center"><sub>O assistente propõe a reserva e só a grava quando o utilizador confirma no cartão</sub></td>
   </tr>
 </table>
 
-As capturas usam dados de demonstração (utilizadores e reservas inventados).
+As capturas e o GIF usam dados de demonstração (utilizadores e reservas inventados).
 
 ---
 
@@ -104,6 +104,11 @@ O conhecimento está em [`backend/knowledge/regulamento.md`](backend/knowledge/r
 1. O documento é dividido por secções (13) e cada uma recebe um embedding **local** (`paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensões, ~0,22 GB, sem chamadas a APIs externas), guardado em pgvector com índice HNSW.
 2. A pesquisa é **híbrida**: vetorial + texto completo do PostgreSQL (português), fundidas por posição (Reciprocal Rank Fusion). O assistente recebe as 4 melhores secções.
 3. Quando a resposta vem do documento, o assistente cita-a: `(Fonte: Regulamento, secção «Cancelar uma reserva»)`. Quando não está no documento, recusa em vez de inventar.
+
+<p align="center">
+  <img src="assets/assistente.png" alt="Assistente de IA a responder sobre o prazo de cancelamento e a citar a secção do regulamento" width="320">
+</p>
+<p align="center"><sub>Resposta com base no regulamento, com a secção citada</sub></p>
 
 A ingestão é idempotente (hash do texto + modelo) e corre no arranque do Compose.
 
